@@ -1,0 +1,31 @@
+:root { --gruen: #1f8a4c; --text: #16201b; --grund: #f6f7f5; --leise: #55605a; --linie: #cfd6d1; color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--grund); color: var(--text); font: 20px/1.4 -apple-system, system-ui, sans-serif; }
+#anfang, #ergebnis { max-width: 34rem; margin: 0 auto; padding: max(3rem, env(safe-area-inset-top)) 1.25rem 2rem; }
+h1 { font-size: 2rem; margin: 0 0 .75rem; }
+.leise { color: var(--leise); font-size: 1rem; }
+#hinweis { color: #9b1c1c; }
+button { font: inherit; border: 0; border-radius: 14px; min-height: 56px; padding: .6rem 1rem; color: var(--text); background: #e4e9e5; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #1c5fb0; outline-offset: 2px; }
+.gross { width: 100%; background: var(--gruen); color: #fff; font-weight: 600; margin: .3rem 0; }
+.zweit { background: #e4e9e5; color: var(--text); }
+.still { background: none; color: #1c5fb0; min-height: 44px; padding: .3rem .5rem; font-size: 1rem; }
+#kamera { display: flex; flex-direction: column; height: 100dvh; }
+#bild { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
+video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#rahmen { position: absolute; left: 5%; right: 5%; top: 50%; aspect-ratio: 4 / 3; max-height: 90%; transform: translateY(-50%); border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .38); }
+#rahmen.gut { border-color: #45d17f; }
+#licht { position: absolute; right: 1rem; top: calc(1rem + env(safe-area-inset-top)); background: rgb(255 255 255 / .92); }
+#lage { position: absolute; left: 0; right: 0; bottom: .6rem; margin: 0; text-align: center; color: #fff; font-size: 1rem; text-shadow: 0 1px 3px #000; }
+#unten { display: flex; flex-direction: column; min-height: 15.5rem; padding: .7rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
+.zeile { display: flex; align-items: center; gap: .7rem; min-height: 44px; font-size: 1.25rem; font-weight: 600; }
+.zeile .wert { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.haken { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--linie); display: grid; place-items: center; color: #fff; }
+.gut .haken { background: var(--gruen); border-color: var(--gruen); }
+.gut .haken::after { content: "✓"; font-size: 1.2rem; }
+#frage p { margin: .3rem 0; }
+#wahl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#urteil { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#fuss { display: flex; justify-content: space-between; margin-top: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 1px solid var(--linie); border-radius: 14px; padding: 1rem; font: 1rem/1.5 ui-monospace, monospace; }
