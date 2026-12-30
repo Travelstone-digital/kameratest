@@ -7,31 +7,51 @@ export const text = n => `${MONATE[n % 12]} ${Math.floor(n / 12)}`;
 export const kurz = n => `${String(n % 12 + 1).padStart(2, '0')}/${Math.floor(n / 12)}`;
 export const jetzt = () => { const d = new Date(); return nummer({ jahr: d.getFullYear(), monat: d.getMonth() + 1 }); };
 
+const NAMEN = ['jan(?:uary?)?','feb(?:ruary?)?','m[äa]r(?:z|ch)?|mrz','apr(?:il)?','ma[iy]','jun[ie]?','jul[iy]?','aug(?:ust)?','sept?(?:ember)?','o[kc]t(?:ober)?','nov(?:ember)?','de[zc](?:ember)?'];
+/** Seltenere Schreibweisen: 05/23, 31.05.23, 0523, 2023-05, Mai 2023. Sicher nur mit Trennzeichen und Stichwort im Bild. */
+function kurze(z, hinweis) {
+  const t = z.text, aus = [];
+  // Jahr 20 zählt nicht: das ist fast immer ein abgeschnittenes 05/2029
+  for (const m of t.matchAll(/(?<![\d/.,\-])(?:(?:0?[1-9]|[12]\d|3[01])\s?[/.\-]\s?)?(0[1-9]|1[0-2])\s?[/.\-]\s?(\d\d)(?![\d]|[/.,\-]\d|\s*(?:mg|ml|g\b|%|€|µg))/gi)) if (m[2] !== '20') aus.push({ monat: m[1], jahr: '20' + m[2], sicher: hinweis });
+  if (aus.length) return aus;
+  for (const m of t.matchAll(/(?<!\d)(20[1-4]\d)\s?[/.\-]\s?(0[1-9]|1[0-2])(?!\d)/g)) aus.push({ monat: m[2], jahr: m[1], sicher: false });
+  NAMEN.forEach((n, i) => { const m = t.match(new RegExp(`(?<![a-zäöü])(?:${n})\\.?\\s*(20)?(\\d\\d)(?!\\d)`, 'i')); if (m && (m[1] || m[2] !== '20')) aus.push({ monat: i + 1, jahr: '20' + m[2], sicher: false }); });
+  const m = !aus.length && hinweis && t.match(/(?<![\d/.,\-])(0[1-9]|1[0-2])\s?(\d\d)(?![\d/.,\-])(?!\s*(?:mg|ml|g\b|%|€|µg))/i);
+  if (m && m[2] !== '20') aus.push({ monat: m[1], jahr: '20' + m[2], sicher: false });
+  return aus;
+}
+
 /** zeilen: [{text, sicherheit, hoehe}] → [{datum, sicher}] ; datum ist die Monatsnummer */
 export function gedruckteDaten(zeilen, heute = jetzt()) {
   const funde = [];
-  const merke = (monat, jahr, sicher) => {
+  const merke = (monat, jahr, sicher, kurz = false) => {
     const n = nummer({ jahr: +jahr, monat: +monat });
-    if (Math.abs(n - heute) <= 120) funde.push({ datum: n, sicher });
+    if (Math.abs(n - heute) <= 120) funde.push(kurz ? { datum: n, sicher, kurz } : { datum: n, sicher });
   };
   const gesperrt = /^(0[1-9]|1[0-2])[/.\-]?(20\d\d)$/;
+  const stichwort = z => /verw|haltb|mhd|\bexp(?![a-zäöü])|best before|\bbis\b/i.test(z.text), hinweis = zeilen.some(stichwort);
   const eng = zeilen.map(z => z.text.replace(/\s/g, ''));
   zeilen.forEach((z, i) => {
+    if (/\b(stand|rev|herst|prod|mfg|mfd)/i.test(z.text) && !stichwort(z)) return;   // Druckstand oder Herstellung, keine Haltbarkeit
     const direkt = [...z.text.matchAll(/(?<!\d)(0[1-9]|1[0-2])\s*[/.\-]?\s*(20\d\d)(?!\d)/g)];
     let m;
     if (direkt.length) direkt.forEach(t => merke(t[1], t[2], z.sicherheit >= SICHER_AB));
     else if ((m = eng[i].match(gesperrt))) merke(m[1], m[2], false);
     else if ((m = eng[i].match(/^(0[1-9]|1[0-2])[1lI|](20\d\d)$/))) merke(m[1], m[2], false);   // Schrägstrich als 1 gelesen
     else if (i + 1 < zeilen.length && eng[i].length === 2 && (m = (eng[i] + eng[i + 1]).match(gesperrt))) merke(m[1], m[2], false);
+    else kurze(z, hinweis).forEach(f => merke(f.monat, f.jahr, f.sicher && z.sicherheit >= SICHER_AB, true));
   });
   return funde;
 }
 
 /** Grün nur aus dem Code oder nach zwei sicheren Bildern, ohne dass ein anderes Datum auftauchte. */
 export class DatumSammler {
-  sichere = new Map(); unsichere = new Map(); ausCode = null;
+  sichere = new Map(); unsichere = new Map(); ausCode = null; lang = false;
   aufnehmen(funde, code = null) {
     this.ausCode ??= code;
+    // Kurze Schreibweisen gelten nur, solange kein Datum mit voller Jahreszahl da ist
+    if (!this.lang && funde.some(f => !f.kurz)) { this.lang = true; this.sichere.clear(); this.unsichere.clear(); }
+    if (this.lang) funde = funde.filter(f => !f.kurz);
     const s = new Set(funde.filter(f => f.sicher).map(f => f.datum));
     const u = new Set(funde.map(f => f.datum).filter(d => !s.has(d)));
     s.forEach(d => this.sichere.set(d, (this.sichere.get(d) ?? 0) + 1));

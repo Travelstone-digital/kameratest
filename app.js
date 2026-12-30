@@ -2,7 +2,7 @@ import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern } 
 import { NamenSammler } from './name.js';
 import { Wechsel } from './wechsel.js';
 
-const FASSUNG = 'Kameratest 2';
+const FASSUNG = 'Kameratest 3';
 const $ = id => document.getElementById(id);
 document.querySelector('#anfang h1').textContent = document.title = FASSUNG;   // zeigt, dass wirklich die neue Fassung läuft
 const video = $('video'), schnitt = document.createElement('canvas');
@@ -11,7 +11,7 @@ let packung, fertige = JSON.parse(sessionStorage.getItem('test') ?? '[]');
 
 function neuePackung(alt = null) {
   nr++;
-  packung = { wechsel: new Wechsel(alt), schluessel: null, daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, beides: null, ausCode: false, drehung: alt?.drehung ?? 0, runde: 0, gute: new Map() };
+  packung = { wechsel: new Wechsel(alt), schluessel: null, daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, beides: null, ausCode: false, gelesen: new Map(), drehung: alt?.drehung ?? 0, runde: 0, gute: new Map() };
   zeige();
 }
 
@@ -60,6 +60,7 @@ function gelesen(e) {
     p.drehung = [...p.gute].sort((a, b) => b[1] - a[1])[0][0];
     p.daten.aufnehmen(funde, code); p.ausCode ||= code != null;
     p.namen.aufnehmen(e.zeilen);
+    for (const z of e.zeilen) if (z.sicherheit >= .5 && (z.text.match(/\d/g) ?? []).length >= 3) p.gelesen.set(z.text, (p.gelesen.get(z.text) ?? 0) + 1);
     zeige();
   }
   schleife();
@@ -87,13 +88,15 @@ function zeige() {
 function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
   const p = packung;
   fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), angaben: ohneLangeNummern(p.namen.angaben.join(', ')), datum: datum == null ? '?' : kurz(datum), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
+  // Hat etwas nicht geklappt, gehören die häufigsten Zeilen mit Ziffern in den Bericht. Lange Nummern werden unkenntlich.
+  if (urteil !== 'richtig' && urteil !== 'gefragt') fertige.at(-1).gelesen = [...p.gelesen].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => ohneLangeNummern(t));
   sessionStorage.setItem('test', JSON.stringify(fertige));
   neuePackung({ schluessel: p.schluessel, drehung: p.drehung }); schleife();
 }
 
 const bericht = () => [
   `${FASSUNG}: ${fertige.length} Packungen`,
-  ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild`),
+  ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild${f.gelesen?.length ? `\n   Gelesen: ${f.gelesen.join(' | ')}` : ''}`),
   `Kamera: ${kamera || 'unbekannt'}`,
 ].join('\n');
 
