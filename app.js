@@ -2,7 +2,7 @@ import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern } 
 import { NamenSammler } from './name.js';
 import { Wechsel } from './wechsel.js';
 
-const FASSUNG = 'Kameratest 3';
+const FASSUNG = 'Kameratest 4';
 const $ = id => document.getElementById(id);
 document.querySelector('#anfang h1').textContent = document.title = FASSUNG;   // zeigt, dass wirklich die neue Fassung läuft
 const video = $('video'), schnitt = document.createElement('canvas');
@@ -15,9 +15,9 @@ function neuePackung(alt = null) {
   zeige();
 }
 
-// Drehung: jedes zweite Bild die bisher beste, dazwischen reihum die anderen
+// Drehung: jedes zweite Bild die bisher beste, dazwischen reihum die anderen. Bei der besten reihum scharf, mittel und weich (Punktschrift).
 const REIHE = [180, 90, 270, 0];
-const naechsteDrehung = () => { const r = packung.runde++; return r % 2 === 0 ? packung.drehung : REIHE.filter(d => d !== packung.drehung)[((r - 1) / 2) % 3]; };
+const naechstes = () => { const r = packung.runde++; return { drehung: r % 2 === 0 ? packung.drehung : REIHE.filter(d => d !== packung.drehung)[((r - 1) / 2) % 3], weich: r % 4 === 0 && packung.stufe != null ? packung.stufe : [0, 0, 2, 0, 1, 0][r % 6] }; };   // stufe: Schärfe, bei der das Datum schon lesbar war
 
 function ausschnitt() {
   // Rahmen auf dem Bildschirm in Bildpunkte der Kamera umrechnen (object-fit: cover)
@@ -36,18 +36,23 @@ async function schleife() {
     schnitt.width = Math.round(b * s); schnitt.height = Math.round(h * s);
     schnitt.getContext('2d').drawImage(video, x, y, b, h, 0, 0, schnitt.width, schnitt.height);
     const bild = await createImageBitmap(schnitt);
-    leser.postMessage({ bild, drehung: naechsteDrehung(), nr }, [bild]);
+    leser.postMessage({ bild, ...naechstes(), nr }, [bild]);
   } catch (e) { unterwegs = false; setTimeout(schleife, 300); }
 }
 
 function gelesen(e) {
   unterwegs = false;
+  try { auswerten(e); } catch (f) { console.error('Auswertung', f); }   // ein Fehler bei einem Bild darf die Schleife nicht anhalten
+  schleife();
+}
+
+function auswerten(e) {
   if (e.nr === nr && $('urteil').hidden) {
     const p = packung, funde = gedruckteDaten(e.zeilen), codes = e.codes.map(c => leseCode(c.inhalt, c.art)).filter(Boolean);
     const schluessel = codes.find(c => c.schluessel.startsWith('PZN:'))?.schluessel ?? codes[0]?.schluessel ?? null;
     if (!p.wechsel.offen) {
       if (p.wechsel.pruefen({ zeilen: e.zeilen, schluessel })) p.beginn = performance.now();
-      else { if (p.wechsel.offen) p.beginn = performance.now(); zeige(); return schleife(); }
+      else { if (p.wechsel.offen) p.beginn = performance.now(); zeige(); return; }
     }
     if (schluessel?.startsWith('PZN:') && p.schluessel?.startsWith('PZN:') && schluessel !== p.schluessel) {   // andere Packung im Rahmen: von vorn
       p.daten = new DatumSammler(); p.namen = new NamenSammler(); p.gruenNach = p.beides = null; p.ausCode = false; p.beginn = performance.now();
@@ -56,14 +61,14 @@ function gelesen(e) {
     const code = codes.find(c => c.datum != null)?.datum ?? null;
     p.bilder++; p.ms += e.ms;
     const guete = e.zeilen.reduce((a, z) => a + (z.sicherheit > .6 ? z.sicherheit * z.text.replace(/\s/g, '').length : 0), 0) + (funde.length ? 1000 : 0);
-    p.gute.set(e.drehung, guete);
-    p.drehung = [...p.gute].sort((a, b) => b[1] - a[1])[0][0];
-    p.daten.aufnehmen(funde, code); p.ausCode ||= code != null;
+    if (!e.weich) p.gute.set(e.drehung, guete); else if (funde.length) p.gute.set(e.drehung, Math.max(guete, p.gute.get(e.drehung) ?? 0));   // weiche Bilder verlieren Kleingedrucktes und zählen sonst nicht
+    p.drehung = [...p.gute].sort((a, b) => b[1] - a[1])[0]?.[0] ?? p.drehung;   // leer, wenn das erste Bild ein weiches ohne Datum war
+    if (funde.some(f => f.sicher)) p.stufe = e.weich ?? 0;
+    p.daten.aufnehmen(funde, code, !!e.weich); p.ausCode ||= code != null;
     p.namen.aufnehmen(e.zeilen);
-    for (const z of e.zeilen) if (z.sicherheit >= .5 && (z.text.match(/\d/g) ?? []).length >= 3) p.gelesen.set(z.text, (p.gelesen.get(z.text) ?? 0) + 1);
+    for (const z of e.zeilen) if (z.sicherheit >= .5 && z.text.length <= 28 && (z.text.match(/\d/g) ?? []).length >= 3) p.gelesen.set(z.text, (p.gelesen.get(z.text) ?? 0) + 1);
     zeige();
   }
-  schleife();
 }
 
 function zeige() {
@@ -89,7 +94,7 @@ function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
   const p = packung;
   fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), angaben: ohneLangeNummern(p.namen.angaben.join(', ')), datum: datum == null ? '?' : kurz(datum), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
   // Hat etwas nicht geklappt, gehören die häufigsten Zeilen mit Ziffern in den Bericht. Lange Nummern werden unkenntlich.
-  if (urteil !== 'richtig' && urteil !== 'gefragt') fertige.at(-1).gelesen = [...p.gelesen].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => ohneLangeNummern(t));
+  if (urteil !== 'richtig' && urteil !== 'gefragt') fertige.at(-1).gelesen = [...p.gelesen].sort((a, b) => b[1] - a[1]).map(([t]) => ohneLangeNummern(t)).filter(t => /\d/.test(t)).slice(0, 8);
   sessionStorage.setItem('test', JSON.stringify(fertige));
   neuePackung({ schluessel: p.schluessel, drehung: p.drehung }); schleife();
 }

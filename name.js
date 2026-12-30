@@ -88,7 +88,7 @@ export function art(text) {
 }
 
 // Für wen? "für Kinder unzugänglich" steht auf jeder Packung und zählt nicht.
-export const alter = text => /nicht|unzug|aufbewahr|arzneim|reichweite|unter \d/i.test(text) ? null : /\b(baby|babys|säuglinge?n?|saugling\w*)\b/i.test(text) ? 'für Babys' : /\bkleinkind(er|ern)?\b/i.test(text) ? 'für Kleinkinder' : null;
+export const alter = text => /nicht|geeignet|unzug|aufbewahr|arzneim|reichweite|unter \d/i.test(text) ? null : /\b(baby|babys|säuglinge?n?|saugling\w*)\b/i.test(text) ? 'für Babys' : /\bkleinkind(er|ern)?\b/i.test(text) ? 'für Kleinkinder' : null;
 
 const sauber = s => s.replace(/[®°™©*'"’`´_|]+/g, '').replace(/^[\s,;.•→:-]+|[\s,;.•:]+$/g, '').replace(/\s+/g, ' ');
 const ohneAnhang = s => sauber(s.replace(STAERKE, ' ').replace(/\s+(bei|zur|zum|für|mit|als) ?\p{Lu}.*$/u, '').replace(/(ratiopharm|pharma|hexal|stada)\d\b/i, '$1').replace(/\s*-?\s*\b1 ?A ?Pharma.*$/i, '')).replace(/(\p{Lu})(Dragees|Tabletten|Kapseln|Tropfen)\b/u, '$1 $2');
@@ -103,9 +103,9 @@ export function lesen(zeilen) {
   for (const z of alle) for (const w of schlicht(z.text).split(' ')) { const i = F.indexOf(w), j = i >= 0 || w.length < 9 ? i : F.findIndex(f => abstand(f, w, 1) <= 1); if (j >= 0) aus.formen.push(FORMEN[j]); }
   aus.hersteller = alle.filter(z => z.art === 'hersteller').sort((a, b) => b.dick - a.dick)[0]?.text ?? null;
   const wert = z => z.dick * z.s * (bekannt(sauber(z.text.replace(STAERKE, ' '))) ? 1.6 : 1);
-  aus.alter = alle.map(z => alter(z.text)).filter(Boolean);
   const kopf = alle.filter(z => z.art === 'titel' && buchstaben(z.text) >= 3).sort((a, b) => wert(b) - wert(a))[0];
   if (!kopf) return aus;
+  aus.alter = alle.filter(z => z.dick >= 0.3 * kopf.dick).map(z => alter(z.text)).filter(Boolean);   // nicht aus dem Kleingedruckten
 
   const nah = alle.filter(z => z !== kopf && z.quer === kopf.quer);
   const ueberlappt = (a, b) => Math.min(a.links + a.lang, b.links + b.lang) - Math.max(a.links, b.links) >= 0.3 * Math.min(a.lang, b.lang);
@@ -162,8 +162,9 @@ const zaehle = (karte, dinge) => new Set(dinge).forEach(d => d && karte.set(d, (
 
 /** Sammelt über mehrere Bilder. Ein Titel zählt erst, wenn er in zwei Bildern (fast) gleich gelesen wurde. */
 export class NamenSammler {
-  gruppen = []; st = new Map(); fo = new Map(); he = new Map(); al = new Map();
+  gruppen = []; st = new Map(); fo = new Map(); he = new Map(); al = new Map(); klein = new Set();
   aufnehmen(zeilen) {
+    for (const z of zeilen) if (z.sicherheit >= 0.9 && /\d/.test(z.text)) this.klein.add(eng(z.text));
     const r = lesen(zeilen);
     zaehle(this.st, r.staerken); zaehle(this.fo, r.formen); zaehle(this.al, r.alter); if (r.hersteller) zaehle(this.he, [firma(r.hersteller)]);
     if (!r.titel) return r;
@@ -182,8 +183,10 @@ export class NamenSammler {
   get anzahl() { return this.beste?.n ?? 0; }
   get name() {
     const g = this.beste; if (!g) return null;
+    // "OMNi-BiOTiC 6" gilt schon nach einem Bild, wenn der Name samt Zahl auch im Text der Packung steht
+    const belegt = t => /\s\d{1,3}$/.test(t) && [...this.klein].some(k => k.length > eng(t).length && k.includes(eng(t)));
     // längste Fassung, aber nur aus Bildern, in denen der Name groß zu sehen war
-    const alle = [...g.formen], gross = alle.filter(([, v]) => v.n >= 2 && v.hoehe >= 0.8 * g.hoehe).sort((a, b) => eng(b[0]).length - eng(a[0]).length);
+    const alle = [...g.formen], gross = alle.filter(([t, v]) => (v.n >= 2 || belegt(t)) && v.hoehe >= 0.8 * g.hoehe).sort((a, b) => eng(b[0]).length - eng(a[0]).length);
     return (gross[0] ?? alle.sort((a, b) => b[1].n - a[1].n || b[1].hoehe - a[1].hoehe)[0])[0];
   }
   // Kombimittel haben zwei Stärken; "500 mg" neben "500 mg/5 ml" ist dieselbe

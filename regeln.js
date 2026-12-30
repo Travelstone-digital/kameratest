@@ -16,7 +16,7 @@ function kurze(z, hinweis) {
   if (aus.length) return aus;
   for (const m of t.matchAll(/(?<!\d)(20[1-4]\d)\s?[/.\-]\s?(0[1-9]|1[0-2])(?!\d)/g)) aus.push({ monat: m[2], jahr: m[1], sicher: false });
   NAMEN.forEach((n, i) => { const m = t.match(new RegExp(`(?<![a-zäöü])(?:${n})\\.?\\s*(20)?(\\d\\d)(?!\\d)`, 'i')); if (m && (m[1] || m[2] !== '20')) aus.push({ monat: i + 1, jahr: '20' + m[2], sicher: false }); });
-  const m = !aus.length && hinweis && t.match(/(?<![\d/.,\-])(0[1-9]|1[0-2])\s?(\d\d)(?![\d/.,\-])(?!\s*(?:mg|ml|g\b|%|€|µg))/i);
+  const m = !aus.length && hinweis && t.match(/(?<![\p{L}\d/.,\-])(0[1-9]|1[0-2])\s?(\d\d)(?![\d/.,\-])(?!\p{L}|\s*(?:mg|ml|g\b|%|€|µg))/iu);
   if (m && m[2] !== '20') aus.push({ monat: m[1], jahr: '20' + m[2], sicher: false });
   return aus;
 }
@@ -30,22 +30,23 @@ export function gedruckteDaten(zeilen, heute = jetzt()) {
   };
   const gesperrt = /^(0[1-9]|1[0-2])[/.\-]?(20\d\d)$/;
   const stichwort = z => /verw|haltb|mhd|\bexp(?![a-zäöü])|best before|\bbis\b/i.test(z.text), hinweis = zeilen.some(stichwort);
+  const los = z => /\b(los|lot|ch\.?-? ?b|charge)/i.test(z.text);
   const eng = zeilen.map(z => z.text.replace(/\s/g, ''));
   zeilen.forEach((z, i) => {
     if (/\b(stand|rev|herst|prod|mfg|mfd)/i.test(z.text) && !stichwort(z)) return;   // Druckstand oder Herstellung, keine Haltbarkeit
-    const direkt = [...z.text.matchAll(/(?<!\d)(0[1-9]|1[0-2])\s*[/.\-]?\s*(20\d\d)(?!\d)/g)];
+    const direkt = [...z.text.matchAll(/(?<!\d)(0[1-9]|1[0-2])\s*[/.\-]?\s*(20\d\d)(?!\d|\s?:\s?\d)/g)];   // "08.06.20 17:03" ist kein 06/2017
     let m;
     if (direkt.length) direkt.forEach(t => merke(t[1], t[2], z.sicherheit >= SICHER_AB));
     else if ((m = eng[i].match(gesperrt))) merke(m[1], m[2], false);
     else if ((m = eng[i].match(/^(0[1-9]|1[0-2])[1lI|](20\d\d)$/))) merke(m[1], m[2], false);   // Schrägstrich als 1 gelesen
     else if (i + 1 < zeilen.length && eng[i].length === 2 && (m = (eng[i] + eng[i + 1]).match(gesperrt))) merke(m[1], m[2], false);
-    else kurze(z, hinweis).forEach(f => merke(f.monat, f.jahr, f.sicher && z.sicherheit >= SICHER_AB, true));
+    else if (!los(z) || stichwort(z)) kurze(z, hinweis).forEach(f => merke(f.monat, f.jahr, f.sicher && z.sicherheit >= SICHER_AB, true));
   });
   return funde;
 }
 
 /** Grün nur aus dem Code oder nach zwei sicheren Bildern, ohne dass ein anderes Datum auftauchte. */
-export class DatumSammler {
+class Topf {
   sichere = new Map(); unsichere = new Map(); ausCode = null; lang = false;
   aufnehmen(funde, code = null) {
     this.ausCode ??= code;
@@ -65,6 +66,16 @@ export class DatumSammler {
     if (alle.length === 1 && (this.sichere.get(alle[0]) ?? 0) >= 2) return { art: 'sicher', daten: alle };
     return { art: 'frage', daten: alle.slice(0, 2) };
   }
+}
+
+/**
+ * Weich gelesene Bilder helfen bei Punktschrift, verlesen sich aber öfter. Deshalb zwei Töpfe:
+ * Reichen die scharfen Bilder allein für ein sicheres Datum, zählt das. Sonst entscheiden alle Bilder zusammen nach derselben strengen Regel.
+ */
+export class DatumSammler {
+  scharf = new Topf(); alle = new Topf();
+  aufnehmen(funde, code = null, weich = false) { this.alle.aufnehmen(funde, code); if (!weich) this.scharf.aufnehmen(funde, code); }
+  get stand() { const s = this.scharf.stand; return s.art === 'sicher' ? s : this.alle.stand; }
 }
 
 // Codes
