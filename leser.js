@@ -33,7 +33,7 @@ async function lies({ bild, drehung, nr }) {
       .filter(c => c.isValid !== false && ART[c.format]).map(c => ({ inhalt: c.text, art: ART[c.format] }));
   } catch (e) { console.warn('Code', e); }
   const r = await ocr.recognize(flaeche, { flatten: true, strategy: 'per-box', minimumConfidence: 0.1, noCache: true });
-  const zeilen = (r.results ?? []).map(z => ({ text: z.text, sicherheit: z.confidence ?? 0, hoehe: Math.min(z.box.width, z.box.height) }));
+  const zeilen = (r.results ?? []).map(z => ({ text: z.text, sicherheit: z.confidence ?? 0, x: z.box.x, y: z.box.y, b: z.box.width, h: z.box.height }));
   postMessage({ art: 'gelesen', nr, drehung, zeilen, codes, ms: Math.round(performance.now() - t) });
 }
 

@@ -1,13 +1,15 @@
-import { gedruckteDaten, DatumSammler, NamenSammler, leseCode, text, kurz, ohneLangeNummern } from './regeln.js';
+import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern } from './regeln.js';
+import { NamenSammler } from './name.js';
+import { Wechsel } from './wechsel.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video'), schnitt = document.createElement('canvas');
 let leser, bereit = false, strom = null, spur = null, laeuft = false, unterwegs = false, nr = 0, kamera = '';
 let packung, fertige = JSON.parse(sessionStorage.getItem('test') ?? '[]');
 
-function neuePackung() {
+function neuePackung(alt = null) {
   nr++;
-  packung = { daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, ausCode: false, drehung: 0, runde: 0, gute: new Map() };
+  packung = { wechsel: new Wechsel(alt), schluessel: null, daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, beides: null, ausCode: false, drehung: alt?.drehung ?? 0, runde: 0, gute: new Map() };
   zeige();
 }
 
@@ -40,6 +42,15 @@ function gelesen(e) {
   unterwegs = false;
   if (e.nr === nr && $('urteil').hidden) {
     const p = packung, funde = gedruckteDaten(e.zeilen), codes = e.codes.map(c => leseCode(c.inhalt, c.art)).filter(Boolean);
+    const schluessel = codes.find(c => c.schluessel.startsWith('PZN:'))?.schluessel ?? codes[0]?.schluessel ?? null;
+    if (!p.wechsel.offen) {
+      if (p.wechsel.pruefen({ zeilen: e.zeilen, schluessel })) p.beginn = performance.now();
+      else { if (p.wechsel.offen) p.beginn = performance.now(); zeige(); return schleife(); }
+    }
+    if (schluessel?.startsWith('PZN:') && p.schluessel?.startsWith('PZN:') && schluessel !== p.schluessel) {   // andere Packung im Rahmen: von vorn
+      p.daten = new DatumSammler(); p.namen = new NamenSammler(); p.gruenNach = p.beides = null; p.ausCode = false; p.beginn = performance.now();
+    }
+    p.schluessel = schluessel ?? p.schluessel;
     const code = codes.find(c => c.datum != null)?.datum ?? null;
     p.bilder++; p.ms += e.ms;
     const guete = e.zeilen.reduce((a, z) => a + (z.sicherheit > .6 ? z.sicherheit * z.text.replace(/\s/g, '').length : 0), 0) + (funde.length ? 1000 : 0);
@@ -54,11 +65,13 @@ function gelesen(e) {
 
 function zeige() {
   const name = packung.namen.name, stand = packung.daten.stand, sicher = stand.art === 'sicher';
-  $('zname').classList.toggle('gut', !!name); $('zname').lastElementChild.textContent = name ? ohneLangeNummern(name) : 'Name wird gesucht';
+  $('zname').classList.toggle('gut', !!name); $('titel').textContent = name ? ohneLangeNummern(name) : 'Name wird gesucht'; $('angaben').textContent = name ? packung.namen.angaben.join(' · ') : '';
   $('zdatum').classList.toggle('gut', sicher);
   $('zdatum').lastElementChild.textContent = sicher ? `Bis ${text(stand.daten[0])}` : 'Datum wird gesucht';
   if (sicher) packung.gruenNach ??= performance.now() - packung.beginn;
-  const fertig = sicher && !!name;
+  // ein paar Bilder mehr, damit Zusatz und Stärke dazukommen, aber höchstens drei, falls die Vorderseite schon weg ist
+  if (sicher && name) packung.beides ??= packung.bilder;
+  const fertig = sicher && !!name && (packung.namen.anzahl >= 4 || packung.bilder - packung.beides >= 3);
   $('rahmen').classList.toggle('gut', fertig); $('urteil').hidden = !fertig; $('weiter').hidden = fertig;
   const fragen = stand.art === 'frage' && packung.bilder >= 6;
   if (fragen !== !$('frage').hidden || $('wahl').dataset.daten !== stand.daten.join()) {
@@ -66,19 +79,19 @@ function zeige() {
     $('wahl').replaceChildren(...(fragen ? stand.daten : []).map(d => { const k = document.createElement('button'); k.textContent = text(d); k.onclick = () => merke('gefragt', d); return k; }));
   }
   $('frage').hidden = !fragen;
-  $('lage').textContent = !bereit ? 'Die Texterkennung lädt noch …' : packung.bilder ? '' : 'Packung in den Rahmen halten';
+  $('lage').textContent = !bereit ? 'Die Texterkennung lädt noch …' : !packung.wechsel.offen ? 'Packung weglegen, dann die nächste zeigen' : packung.bilder ? '' : 'Packung in den Rahmen halten';
 }
 
 function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
   const p = packung;
-  fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), datum: datum == null ? '?' : kurz(datum), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
+  fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), angaben: ohneLangeNummern(p.namen.angaben.join(', ')), datum: datum == null ? '?' : kurz(datum), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
   sessionStorage.setItem('test', JSON.stringify(fertige));
-  neuePackung(); schleife();
+  neuePackung({ schluessel: p.schluessel, drehung: p.drehung }); schleife();
 }
 
 const bericht = () => [
-  `Kameratest: ${fertige.length} Packungen`,
-  ...fertige.map((f, i) => `${i + 1}. ${f.name}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild`),
+  `Kameratest 2: ${fertige.length} Packungen`,
+  ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild`),
   `Kamera: ${kamera || 'unbekannt'}`,
 ].join('\n');
 
@@ -128,7 +141,8 @@ async function starten() {
 
 $('los').onclick = starten;
 $('stimmt').onclick = () => merke('richtig');
-$('falsch').onclick = () => merke('FALSCH');
+$('namefalsch').onclick = () => merke('NAME FALSCH');
+$('datumfalsch').onclick = () => merke('DATUM FALSCH');
 $('weiter').onclick = () => merke('nicht erkannt');
 $('licht').onclick = async () => { const an = $('licht').getAttribute('aria-pressed') !== 'true'; try { await spur.applyConstraints({ advanced: [{ torch: an }] }); lichtZeigen(an); } catch { $('licht').hidden = true; } };
 $('ende').onclick = () => { kameraAus(); $('bericht').textContent = bericht(); seite('ergebnis'); };

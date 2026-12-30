@@ -47,17 +47,6 @@ export class DatumSammler {
   }
 }
 
-/** Größte Zeile, die in zwei Bildern gleich gelesen wurde. */
-export class NamenSammler {
-  gesehen = new Map();
-  aufnehmen(zeilen) {
-    const bild = new Map();
-    for (const z of zeilen) if (z.sicherheit >= 0.7 && (z.text.match(/\p{L}/gu) ?? []).length >= 4) bild.set(z.text, Math.max(z.hoehe, bild.get(z.text) ?? 0));
-    bild.forEach((h, t) => { const a = this.gesehen.get(t) ?? { n: 0, h: 0 }; this.gesehen.set(t, { n: a.n + 1, h: Math.max(a.h, h) }); });
-  }
-  get name() { return [...this.gesehen].filter(([, v]) => v.n >= 2).sort((a, b) => b[1].h - a[1].h)[0]?.[0] ?? null; }
-}
-
 // Codes
 const nurZiffern = s => /^\d+$/.test(s);
 export const pznGueltig = s => nurZiffern(s) && s.length === 8 && [...s.slice(0, 7)].reduce((a, z, i) => a + z * (i + 1), 0) % 11 === +s[7];
