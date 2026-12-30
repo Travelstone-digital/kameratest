@@ -2,7 +2,9 @@ import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern } 
 import { NamenSammler } from './name.js';
 import { Wechsel } from './wechsel.js';
 
+const FASSUNG = 'Kameratest 2';
 const $ = id => document.getElementById(id);
+document.querySelector('#anfang h1').textContent = document.title = FASSUNG;   // zeigt, dass wirklich die neue Fassung läuft
 const video = $('video'), schnitt = document.createElement('canvas');
 let leser, bereit = false, strom = null, spur = null, laeuft = false, unterwegs = false, nr = 0, kamera = '';
 let packung, fertige = JSON.parse(sessionStorage.getItem('test') ?? '[]');
@@ -90,7 +92,7 @@ function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
 }
 
 const bericht = () => [
-  `Kameratest 2: ${fertige.length} Packungen`,
+  `${FASSUNG}: ${fertige.length} Packungen`,
   ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild`),
   `Kamera: ${kamera || 'unbekannt'}`,
 ].join('\n');
