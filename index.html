@@ -15,17 +15,23 @@
   <h1>Kameratest</h1>
   <p>Halte eine Packung vor die Kamera und dreh sie, bis Name und Datum einen grünen Haken haben.</p>
   <p class="leise">Die Bilder bleiben auf deinem iPhone. Sie werden nicht gespeichert und nicht verschickt.</p>
+  <section id="boxwahl">
+    <h2>Wie viele Boxen hast du?</h2>
+    <div id="regler"><output id="zahl" for="anzahl"></output><button id="weniger" aria-label="Eine Box weniger">−</button><input id="anzahl" type="range" min="2" max="8" step="1" aria-label="Anzahl der Boxen"><button id="mehr" aria-label="Eine Box mehr">+</button></div>
+    <ol id="boxen"></ol>
+  </section>
   <button id="los" class="gross">Kamera starten</button>
   <p id="hinweis" role="alert"></p>
 </main>
 <main id="kamera" hidden>
   <div id="bild"><video id="video" playsinline muted autoplay></video><div id="rahmen"></div>
-    <button id="licht" hidden aria-pressed="false">Licht an</button><p id="lage" aria-live="polite"></p></div>
+    <button id="licht" hidden aria-pressed="false">Licht an</button><p id="lage" aria-live="polite"></p>
+    <div id="ziel" hidden aria-live="polite"><p id="zielwas"></p><b id="zielnr"></b><strong id="zielname"></strong><p id="zielgrund"></p></div></div>
   <div id="unten">
     <div class="zeile" id="zname"><span class="haken" aria-hidden="true"></span><span class="wert"><span id="titel">Name wird gesucht</span><small id="angaben"></small></span></div>
     <div class="zeile" id="zdatum"><span class="haken" aria-hidden="true"></span><span class="wert">Datum wird gesucht</span></div>
     <div id="frage" hidden><p>Welches Datum steht drauf?</p><div id="wahl"></div></div>
-    <div id="urteil" hidden><button id="stimmt" class="gross">Stimmt</button><button id="namefalsch" class="gross zweit">Name falsch</button><button id="datumfalsch" class="gross zweit">Datum falsch</button></div>
+    <div id="urteil" hidden><button id="stimmt" class="gross">Stimmt</button><button id="namefalsch" class="gross zweit">Name falsch</button><button id="datumfalsch" class="gross zweit">Datum falsch</button><button id="boxfalsch" class="gross zweit">Box falsch</button></div>
     <div id="fuss"><button id="weiter" class="still">Geht nicht, weiter</button>
     <button id="ende" class="still">Ergebnis ansehen</button></div>
   </div>
@@ -36,6 +42,8 @@
   <button id="kopieren" class="gross">Ergebnis kopieren</button>
   <button id="zurueck" class="gross zweit">Weiter testen</button>
 </main>
-<script type="module" src="app.js?v=4"></script>
+<script src="boxen.js?v=5"></script>
+<script src="sortieren.js?v=5"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

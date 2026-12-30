@@ -75,7 +75,7 @@ export function staerken(text) {
 
 /** Was ist diese Zeile? titel | hersteller | form | beiwerk */
 export function art(text) {
-  if (/^\s*(bei|zur|zum|für|fur|mit|ohne|und|von|als|im|am|in|der|die|das|bereich|z\.? ?b\.?|nicht|wirkt|wirkstof\w*|ch|sn|pc|lot|exp|pzn|zul|n\d)(?![a-zäöüß])/i.test(text) || /gmbh|\bstr\.|www|\.de\b|pzn|zul\.?-?nr|ch\.?-? ?b/i.test(text)) return 'beiwerk';
+  if (/^\s*(bei|zur|zum|für|fur|mit|ohne|und|von|als|im|am|in|der|die|das|bereich|z\.? ?b\.?|nicht|wirkt|wir\w{0,2}s?t?of\w*|ch|sn|pc|lot|exp|pzn|zul|n\d)(?![a-zäöüß])/i.test(text) || /gmbh|\bstr\.|www|\.de\b|pzn|zul\.?-?nr|ch\.?-? ?b/i.test(text)) return 'beiwerk';
   const ohneMenge = text.replace(STAERKE, ' ').replace(/\bN ?[1-3]\b/g, ' ');
   const woerter = schlicht(ohneMenge).split(' ').filter(w => /[a-z]/.test(w));
   if (!woerter.length) return 'beiwerk';
@@ -186,12 +186,16 @@ export class NamenSammler {
     // "OMNi-BiOTiC 6" gilt schon nach einem Bild, wenn der Name samt Zahl auch im Text der Packung steht
     const belegt = t => /\s\d{1,3}$/.test(t) && [...this.klein].some(k => k.length > eng(t).length && k.includes(eng(t)));
     // längste Fassung, aber nur aus Bildern, in denen der Name groß zu sehen war
-    const alle = [...g.formen], gross = alle.filter(([t, v]) => (v.n >= 2 || belegt(t)) && v.hoehe >= 0.8 * g.hoehe).sort((a, b) => eng(b[0]).length - eng(a[0]).length);
+    // Angeschnitten und nah ("Nasen") ist größer als vollständig ("NasenDuo"): dann zählt nur die bekannte Fassung
+    const kennt = [...g.formen].filter(([t, v]) => (v.n >= 2 || belegt(t)) && bekannt(t)), alle = kennt.length ? kennt : [...g.formen], hoch = Math.max(...alle.map(([, v]) => v.hoehe));
+    const gross = alle.filter(([t, v]) => (v.n >= 2 || belegt(t)) && v.hoehe >= 0.8 * hoch).sort((a, b) => eng(b[0]).length - eng(a[0]).length);
     return (gross[0] ?? alle.sort((a, b) => b[1].n - a[1].n || b[1].hoehe - a[1].hoehe)[0])[0];
   }
   // Kombimittel haben zwei Stärken; "500 mg" neben "500 mg/5 ml" ist dieselbe
   get staerke() {
-    const oft = [...this.st].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([t]) => t);
+    // "25 mg" neben viel öfter gelesenem "125 mg" ist nur angeschnitten
+    const st = [...this.st], teil = ([t, n]) => st.some(([o, m]) => o !== t && o.length > t.length && o.endsWith(t) && /\d$/.test(o.slice(0, -t.length)) && n < m / 2);
+    const oft = st.filter(e => e[1] >= 2 && !teil(e)).sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return oft.filter(t => !oft.some(o => o !== t && o.split('/').some(x => x.trim() === t))).slice(0, 2).join(' + ') || null;
   }
   get angaben() {

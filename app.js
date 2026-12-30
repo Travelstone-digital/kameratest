@@ -1,8 +1,8 @@
-import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern } from './regeln.js';
+import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern, jetzt } from './regeln.js';
 import { NamenSammler } from './name.js';
 import { Wechsel } from './wechsel.js';
 
-const FASSUNG = 'Kameratest 4';
+const FASSUNG = 'Kameratest 5';
 const $ = id => document.getElementById(id);
 document.querySelector('#anfang h1').textContent = document.title = FASSUNG;   // zeigt, dass wirklich die neue Fassung läuft
 const video = $('video'), schnitt = document.createElement('canvas');
@@ -11,7 +11,7 @@ let packung, fertige = JSON.parse(sessionStorage.getItem('test') ?? '[]');
 
 function neuePackung(alt = null) {
   nr++;
-  packung = { wechsel: new Wechsel(alt), schluessel: null, daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, beides: null, ausCode: false, gelesen: new Map(), drehung: alt?.drehung ?? 0, runde: 0, gute: new Map() };
+  packung = { wechsel: new Wechsel(alt), schluessel: null, daten: new DatumSammler(), namen: new NamenSammler(), beginn: performance.now(), bilder: 0, ms: 0, gruenNach: null, beides: null, ausCode: false, gelesen: new Map(), texte: new Set(), ziel: null, drehung: alt?.drehung ?? 0, runde: 0, gute: new Map() };
   zeige();
 }
 
@@ -27,6 +27,16 @@ function ausschnitt() {
   const X = Math.max(0, x), Y = Math.max(0, y);
   return [X, Y, Math.min(b - X, (r.width + 2 * rand) / m), Math.min(h - Y, (r.height + 2 * rand) / m)];
 }
+
+// Anzahl der Boxen, gemerkt auf diesem iPhone
+let anzahl = 6; try { anzahl = Boxen.grenze(localStorage.getItem('boxen') ?? 6); } catch {}
+function zeigeBoxen(n = anzahl) {
+  anzahl = Boxen.grenze(n); try { localStorage.setItem('boxen', anzahl); } catch {}
+  $('zahl').value = $('anzahl').value = anzahl; $('weniger').disabled = anzahl <= Boxen.MIN; $('mehr').disabled = anzahl >= Boxen.MAX;
+  $('boxen').replaceChildren(...Boxen.einteilung(anzahl).map(b => { const li = document.createElement('li'), nr = document.createElement('b'); nr.textContent = b.nr; li.append(nr, b.name); li.style.background = b.farbe.grund; li.style.color = b.farbe.schrift; return li; }));
+}
+$('anzahl').oninput = e => zeigeBoxen(e.target.value); $('weniger').onclick = () => zeigeBoxen(anzahl - 1); $('mehr').onclick = () => zeigeBoxen(anzahl + 1);
+zeigeBoxen();
 
 async function schleife() {
   if (!laeuft || !bereit || unterwegs || document.hidden || !video.videoWidth || !$('urteil').hidden) return;
@@ -66,6 +76,7 @@ function auswerten(e) {
     if (funde.some(f => f.sicher)) p.stufe = e.weich ?? 0;
     p.daten.aufnehmen(funde, code, !!e.weich); p.ausCode ||= code != null;
     p.namen.aufnehmen(e.zeilen);
+    if (!e.weich) for (const z of e.zeilen) if (z.sicherheit >= .8 && p.texte.size < 150) p.texte.add(z.text);
     for (const z of e.zeilen) if (z.sicherheit >= .5 && z.text.length <= 28 && (z.text.match(/\d/g) ?? []).length >= 3) p.gelesen.set(z.text, (p.gelesen.get(z.text) ?? 0) + 1);
     zeige();
   }
@@ -80,6 +91,8 @@ function zeige() {
   // ein paar Bilder mehr, damit Zusatz und Stärke dazukommen, aber höchstens drei, falls die Vorderseite schon weg ist
   if (sicher && name) packung.beides ??= packung.bilder;
   const fertig = sicher && !!name && (packung.namen.anzahl >= 4 || packung.bilder - packung.beides >= 3);
+  if (fertig) packung.ziel ??= Sortieren.sortiere({ name: `${name} ${packung.namen.angaben.join(' ')}`, texte: [...packung.texte] });
+  zeigeZiel(fertig, stand.daten[0]);
   $('rahmen').classList.toggle('gut', fertig); $('urteil').hidden = !fertig; $('weiter').hidden = fertig;
   const fragen = stand.art === 'frage' && packung.bilder >= 6;
   if (fragen !== !$('frage').hidden || $('wahl').dataset.daten !== stand.daten.join()) {
@@ -90,9 +103,21 @@ function zeige() {
   $('lage').textContent = !bereit ? 'Die Texterkennung lädt noch …' : !packung.wechsel.offen ? 'Packung weglegen, dann die nächste zeigen' : packung.bilder ? '' : 'Packung in den Rahmen halten';
 }
 
+// Nach dem Erkennen: ganze Bildfläche in der Farbe der Box
+function zeigeZiel(an, datum) {
+  $('ziel').hidden = !an; if (!an) return;
+  const r = packung.ziel, box = r.thema && Boxen.einteilung(anzahl).find(b => b.themen.includes(r.thema)), alt = datum < jetzt();
+  $('ziel').style.background = alt ? '#1c1716' : box ? box.farbe.grund : '#ffffff'; $('ziel').style.color = alt ? '#ffd23f' : box ? box.farbe.schrift : '#1c1716';
+  $('zielwas').textContent = alt ? 'Nicht einsortieren' : box ? `Box ${box.farbe.wort}` : 'Welche Box?';
+  $('zielnr').textContent = alt ? '✕' : box?.nr ?? '?';
+  $('zielname').textContent = alt ? 'Abgelaufen' : box?.name ?? 'Das weiß ich noch nicht';
+  $('zielgrund').textContent = alt ? (box ? `Sonst wäre es Box ${box.nr}, ${box.name}` : '') : box ? Boxen.THEMEN[r.thema].name : r.vorschlaege.map(t => Boxen.THEMEN[t].name).join(' oder ');
+}
+const zielText = p => !p.ziel ? '' : p.ziel.thema ? `, Box ${Boxen.boxVon(p.ziel.thema, anzahl)} von ${anzahl} (${Boxen.THEMEN[p.ziel.thema].name}, ${p.ziel.grund})` : `, Box unklar (${p.ziel.grund})`;
+
 function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
   const p = packung;
-  fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), angaben: ohneLangeNummern(p.namen.angaben.join(', ')), datum: datum == null ? '?' : kurz(datum), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
+  fertige.push({ urteil, name: ohneLangeNummern(p.namen.name ?? '?'), angaben: ohneLangeNummern(p.namen.angaben.join(', ')), datum: datum == null ? '?' : kurz(datum), box: ohneLangeNummern(zielText(p)), code: p.ausCode, sek: +((p.gruenNach ?? performance.now() - p.beginn) / 1000).toFixed(1), bilder: p.bilder, ms: p.bilder ? Math.round(p.ms / p.bilder) : 0 });
   // Hat etwas nicht geklappt, gehören die häufigsten Zeilen mit Ziffern in den Bericht. Lange Nummern werden unkenntlich.
   if (urteil !== 'richtig' && urteil !== 'gefragt') fertige.at(-1).gelesen = [...p.gelesen].sort((a, b) => b[1] - a[1]).map(([t]) => ohneLangeNummern(t)).filter(t => /\d/.test(t)).slice(0, 8);
   sessionStorage.setItem('test', JSON.stringify(fertige));
@@ -101,7 +126,7 @@ function merke(urteil, datum = packung.daten.stand.daten[0] ?? null) {
 
 const bericht = () => [
   `${FASSUNG}: ${fertige.length} Packungen`,
-  ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild${f.gelesen?.length ? `\n   Gelesen: ${f.gelesen.join(' | ')}` : ''}`),
+  ...fertige.map((f, i) => `${i + 1}. ${f.name}${f.angaben ? ` [${f.angaben}]` : ''}, ${f.datum}${f.code ? ' (Code)' : ''}${f.box ?? ''}: ${f.urteil}, ${f.sek} s, ${f.bilder} Bilder, ${f.ms} ms je Bild${f.gelesen?.length ? `\n   Gelesen: ${f.gelesen.join(' | ')}` : ''}`),
   `Kamera: ${kamera || 'unbekannt'}`,
 ].join('\n');
 
@@ -153,6 +178,7 @@ $('los').onclick = starten;
 $('stimmt').onclick = () => merke('richtig');
 $('namefalsch').onclick = () => merke('NAME FALSCH');
 $('datumfalsch').onclick = () => merke('DATUM FALSCH');
+$('boxfalsch').onclick = () => merke('BOX FALSCH');
 $('weiter').onclick = () => merke('nicht erkannt');
 $('licht').onclick = async () => { const an = $('licht').getAttribute('aria-pressed') !== 'true'; try { await spur.applyConstraints({ advanced: [{ torch: an }] }); lichtZeigen(an); } catch { $('licht').hidden = true; } };
 $('ende').onclick = () => { kameraAus(); $('bericht').textContent = bericht(); seite('ergebnis'); };
