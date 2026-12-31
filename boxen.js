@@ -3,8 +3,8 @@
 const Boxen = (() => {
   const THEMEN = {
     schmerz: { name: 'Schmerz & Fieber', kurz: 'Schmerz' },
-    dauer: { name: 'Dauermedizin', kurz: 'Dauermedizin' },
-    antibiotika: { name: 'Antibiotika & Kuren', kurz: 'Antibiotika' },
+    dauer: { name: 'Ärztlich verordnet', kurz: 'Verordnetes' },
+    antibiotika: { name: 'Antibiotikum', kurz: 'Antibiotika' },
     magen: { name: 'Magen & Darm', kurz: 'Magen' },
     wunden: { name: 'Haut & Wunden', kurz: 'Haut' },
     augen: { name: 'Augen & Ohren', kurz: 'Augen' },
@@ -28,27 +28,32 @@ const Boxen = (() => {
   ];
   // Die Kinder-Box liegt quer zu allen Themen. Sie hat einen Buchstaben statt einer Nummer, deshalb ändert sich an den anderen nichts.
   const KINDER = { nr: 'K', name: 'Baby & Kinder', farbe: { wort: 'Rosa', grund: '#ffc9d9', schrift: '#1c1716' } };
-  // Einteilung bei acht Boxen
-  const VOLL = { schmerz: 1, dauer: 2, antibiotika: 2, magen: 3, wunden: 4, augen: 4, erkaeltung: 5, vitamine: 6, sonstiges: 6, muskel: 7, allergie: 8 };
-  // Eine Box weniger: Immer wird die Box mit der höchsten Nummer in eine andere gelegt.
-  // Alle übrigen behalten Nummer, Farbe und Inhalt. Verordnetes bleibt in jeder Stufe für sich.
-  const AUFLOESEN = { 8: 5, 7: 1, 6: 3, 5: 1, 4: 3, 3: 1 };
+  // Aufbau nach den häufigsten Beschwerden. Plätze 1 bis 8 in der Reihenfolge, in der sie dazukommen. Verordnetes ist immer Box 3 und abschaltbar.
+  const HEIM = { erkaeltung: 1, magen: 2, schmerz: 3, wunden: 4, vitamine: 5, sonstiges: 5, muskel: 6, allergie: 7, augen: 8 };
+  // Eine Box weniger: Immer geht die mit der höchsten Nummer in einer anderen auf. Alle übrigen behalten Nummer, Farbe und Inhalt.
+  const AUFLOESEN = { 8: 4, 7: 1, 6: 3, 5: 2, 4: 2, 3: 1 };
   const NAMEN = {
-    1: { 8: 'Schmerz & Fieber', 4: 'Schmerz & Erkältung', 2: 'Alles Übrige' },
-    2: { 8: 'Ärztlich Verordnetes' },
-    3: { 8: 'Magen & Darm', 5: 'Magen, Darm & Sonstiges', 3: 'Magen, Haut & Sonstiges' },
-    4: { 8: 'Haut, Wunden & Augen' },
-    5: { 8: 'Erkältung', 7: 'Erkältung & Allergie' },
-    6: { 8: 'Vitamine & Sonstiges' }, 7: { 8: 'Muskeln & Gelenke' }, 8: { 8: 'Allergie' },
+    1: { 8: 'Erkältung', 6: 'Erkältung & Allergie', 2: 'Erkältung & Schmerzen' },
+    2: { 8: 'Magen & Darm', 4: 'Magen, Darm & Sonstiges', 3: 'Magen, Darm, Haut & Sonstiges' },
+    3: { 8: 'Schmerz & Fieber', 5: 'Schmerz & Gelenke' },
+    4: { 8: 'Haut & Wunden', 7: 'Haut, Wunden & Augen' },
+    5: { 8: 'Vitamine & Sonstiges' }, 6: { 8: 'Muskeln & Gelenke' }, 7: { 8: 'Allergie' }, 8: { 8: 'Augen & Ohren' },
   };
-  const grenze = n => Math.min(MAX, Math.max(MIN, Math.round(n) || 6));
+  const ARZT = 3, mindest = verordnet => verordnet ? 3 : MIN;
+  const grenze = (n, verordnet = true) => Math.min(MAX, Math.max(mindest(verordnet), Math.round(n) || 3));
+  const nummer = (platz, verordnet) => verordnet && platz >= ARZT ? platz + 1 : platz;
 
-  function boxVon(thema, n, eigene = {}) {
+  function boxVon(thema, n, eigene = {}, verordnet = true) {
     if (eigene[thema] >= 1 && eigene[thema] <= n) return eigene[thema];
-    let b = VOLL[thema]; while (b > n) b = AUFLOESEN[b];
-    return b;
+    if (VERORDNET.includes(thema)) { if (verordnet) return ARZT; thema = 'sonstiges'; }
+    let p = HEIM[thema]; while (p > (verordnet ? n - 1 : n)) p = AUFLOESEN[p];
+    return nummer(p, verordnet);
   }
-  function vorschlagName(nr, n) { return NAMEN[nr][Object.keys(NAMEN[nr]).map(Number).filter(k => k >= n).sort((a, b) => a - b)[0]]; }
+  function vorschlagName(nr, n, verordnet) {
+    if (verordnet && nr === ARZT) return 'Ärztlich verordnet';
+    const m = verordnet ? n - 1 : n, namen = NAMEN[verordnet && nr > ARZT ? nr - 1 : nr];
+    return namen[Object.keys(namen).map(Number).filter(k => k >= m).sort((a, b) => a - b)[0]];
+  }
   function eigenerName(themen) {
     if (!themen.length) return 'Leer';
     if (themen.length === 1) return THEMEN[themen[0]].name;
@@ -56,24 +61,29 @@ const Boxen = (() => {
     return k.length > 3 ? `${k.slice(0, 3).join(', ')} & mehr` : `${k.slice(0, -1).join(', ')} & ${k.at(-1)}`;
   }
   /** eigene: { thema: Boxnummer }, vom Nutzer verschoben. Ist die Box gerade nicht da, gilt der Vorschlag. */
-  function einteilung(n, eigene = {}) {
-    n = grenze(n);
+  function einteilung(n, eigene = {}, verordnet = true) {
+    n = grenze(n, verordnet);
     return Array.from({ length: n }, (_, i) => {
-      const nr = i + 1, da = Object.keys(THEMEN).filter(t => boxVon(t, n, eigene) === nr), soll = Object.keys(THEMEN).filter(t => boxVon(t, n) === nr);
-      return { nr, themen: da, name: da.join() === soll.join() ? vorschlagName(nr, n) : eigenerName(da), farbe: FARBEN[nr],
-        gemischt: da.some(t => VERORDNET.includes(t)) && da.some(t => !VERORDNET.includes(t)) };
+      const nr = i + 1, da = Object.keys(THEMEN).filter(t => boxVon(t, n, eigene, verordnet) === nr), soll = Object.keys(THEMEN).filter(t => boxVon(t, n, {}, verordnet) === nr);
+      return { nr, themen: da, name: da.join() === soll.join() ? vorschlagName(nr, n, verordnet) : eigenerName(da), farbe: FARBEN[nr],
+        gemischt: verordnet && da.some(t => VERORDNET.includes(t)) && da.some(t => !VERORDNET.includes(t)) };
     });
   }
   /** Box für ein Ergebnis von Sortieren.sortiere, null = nachfragen */
-  const ziel = (r, n, kinder = false, eigene = {}) => r.tier ? null : kinder && r.kind ? KINDER : r.thema ? einteilung(n, eigene).find(b => b.themen.includes(r.thema)) : null;
+  // Ohne eigene Box für Verordnetes zählt, wofür es ist (r.zweck), sonst Sonstiges
+  const ziel = (r, n, kinder = false, eigene = {}, verordnet = true) => {
+    if (r.tier) return null; if (kinder && r.kind) return KINDER; if (!r.thema) return null;
+    const thema = !verordnet && VERORDNET.includes(r.thema) ? r.zweck ?? 'sonstiges' : r.thema;
+    return einteilung(n, eigene, verordnet).find(b => b.themen.includes(thema));
+  };
   /** Was muss man wirklich umräumen? */
-  function umraeumen(n1, n2, eigene1 = {}, eigene2 = eigene1) {
+  function umraeumen(n1, n2, eigene1 = {}, eigene2 = eigene1, verordnet = true) {
     const wege = new Map();
     for (const t of Object.keys(THEMEN)) {
-      const von = boxVon(t, n1, eigene1), nach = boxVon(t, n2, eigene2);
+      const von = boxVon(t, n1, eigene1, verordnet), nach = boxVon(t, n2, eigene2, verordnet);
       if (von !== nach) { const k = `${von}>${nach}`; if (!wege.has(k)) wege.set(k, { von, nach, themen: [] }); wege.get(k).themen.push(t); }
     }
     return [...wege.values()];
   }
-  return { THEMEN, VERORDNET, FARBEN, KINDER, ziel, MIN, MAX, AUFLOESEN, grenze, boxVon, einteilung, umraeumen };
+  return { THEMEN, VERORDNET, FARBEN, KINDER, ziel, MIN, MAX, mindest, AUFLOESEN, grenze, boxVon, einteilung, umraeumen };
 })();

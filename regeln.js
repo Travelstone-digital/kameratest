@@ -47,9 +47,9 @@ export function gedruckteDaten(zeilen, heute = jetzt()) {
 
 /** Grün nur aus dem Code oder nach zwei sicheren Bildern, ohne dass ein anderes Datum auftauchte. */
 class Topf {
-  sichere = new Map(); unsichere = new Map(); ausCode = null; lang = false;
+  sichere = new Map(); unsichere = new Map(); nie = new Set(); bilder = 0; ausCode = null; lang = false;
   aufnehmen(funde, code = null) {
-    this.ausCode ??= code;
+    this.ausCode ??= code; this.bilder++;
     // Kurze Schreibweisen gelten nur, solange kein Datum mit voller Jahreszahl da ist
     if (!this.lang && funde.some(f => !f.kurz)) { this.lang = true; this.sichere.clear(); this.unsichere.clear(); }
     if (this.lang) funde = funde.filter(f => !f.kurz);
@@ -61,10 +61,13 @@ class Topf {
   get stand() {
     if (this.ausCode != null) return { art: 'sicher', daten: [this.ausCode] };
     const gewicht = d => 3 * (this.sichere.get(d) ?? 0) + (this.unsichere.get(d) ?? 0);
-    const alle = [...new Set([...this.sichere.keys(), ...this.unsichere.keys()])].sort((a, b) => gewicht(b) - gewicht(a) || b - a);
+    const alle = [...new Set([...this.sichere.keys(), ...this.unsichere.keys()])].filter(d => !this.nie.has(d)).sort((a, b) => gewicht(b) - gewicht(a) || b - a);
     if (!alle.length) return { art: 'sucht', daten: [] };
     if (alle.length === 1 && (this.sichere.get(alle[0]) ?? 0) >= 2) return { art: 'sicher', daten: alle };
-    return { art: 'frage', daten: alle.slice(0, 2) };
+    // Zur Wahl steht nur, was mehrfach gelesen wurde und nicht viel seltener als das häufigste. Ein einzelner Lesefehler wird nicht angeboten.
+    const oft = d => (this.sichere.get(d) ?? 0) + (this.unsichere.get(d) ?? 0), wahl = alle.filter(d => oft(d) >= 2 && gewicht(d) * 4 >= gewicht(alle[0]));
+    if (wahl.length) return { art: 'frage', daten: wahl.slice(0, 2) };
+    return this.bilder >= 12 ? { art: 'frage', daten: alle.slice(0, 1) } : { art: 'sucht', daten: [] };   // lange gesucht: dann auch das einmal Gelesene
   }
 }
 
@@ -75,6 +78,8 @@ class Topf {
 export class DatumSammler {
   scharf = new Topf(); alle = new Topf();
   aufnehmen(funde, code = null, weich = false) { this.alle.aufnehmen(funde, code); if (!weich) this.scharf.aufnehmen(funde, code); }
+  /** Der Nutzer sagt: Keins davon stimmt */
+  verwerfen(daten) { for (const t of [this.scharf, this.alle]) daten.forEach(d => t.nie.add(d)); }
   get stand() { const s = this.scharf.stand; return s.art === 'sicher' ? s : this.alle.stand; }
 }
 

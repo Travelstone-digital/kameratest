@@ -1,60 +1,178 @@
-:root { --gruen: #1f8a4c; --text: #16201b; --grund: #f6f7f5; --leise: #55605a; --linie: #cfd6d1; color-scheme: light; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--grund); color: var(--text); font: 20px/1.4 -apple-system, system-ui, sans-serif; }
-#anfang, #ergebnis { max-width: 34rem; margin: 0 auto; padding: max(3rem, env(safe-area-inset-top)) 1.25rem 2rem; }
-h1 { font-size: 2rem; margin: 0 0 .75rem; }
-.leise { color: var(--leise); font-size: 1rem; }
-#hinweis { color: #9b1c1c; }
-button { font: inherit; border: 0; border-radius: 14px; min-height: 56px; padding: .6rem 1rem; color: var(--text); background: #e4e9e5; touch-action: manipulation; }
-button:focus-visible { outline: 3px solid #1c5fb0; outline-offset: 2px; }
-.gross { width: 100%; background: var(--gruen); color: #fff; font-weight: 600; margin: .3rem 0; }
-.zweit { background: #e4e9e5; color: var(--text); }
-.still { background: none; color: #1c5fb0; min-height: 44px; padding: .3rem .5rem; font-size: 1rem; }
-#kamera { display: flex; flex-direction: column; height: 100dvh; }
-#bild { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
-video { width: 100%; height: 100%; object-fit: cover; display: block; }
-#rahmen { position: absolute; left: 5%; right: 5%; top: 50%; aspect-ratio: 4 / 3; max-height: 90%; transform: translateY(-50%); border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .38); }
-#rahmen.gut { border-color: #45d17f; }
-#licht { position: absolute; right: 1rem; top: calc(1rem + env(safe-area-inset-top)); background: rgb(255 255 255 / .92); }
-#lage { position: absolute; left: 0; right: 0; bottom: .6rem; margin: 0; text-align: center; color: #fff; font-size: 1rem; text-shadow: 0 1px 3px #000; }
-#unten { display: flex; flex-direction: column; min-height: 19rem; padding: .7rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
-.zeile { display: flex; align-items: center; gap: .7rem; min-height: 44px; font-size: 1.25rem; font-weight: 600; }
-.zeile .wert { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#titel { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; line-height: 1.2; }
-#angaben { display: block; min-height: 1.3em; font-size: .95rem; font-weight: 400; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
-.haken { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--linie); display: grid; place-items: center; color: #fff; }
-.gut .haken { background: var(--gruen); border-color: var(--gruen); }
-.gut .haken::after { content: "✓"; font-size: 1.2rem; }
-#frage p { margin: .3rem 0; }
-#wahl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-#urteil { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-#stimmt { grid-column: 1 / -1; margin-bottom: 0; }
-#fuss { display: flex; justify-content: space-between; margin-top: auto; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 1px solid var(--linie); border-radius: 14px; padding: 1rem; font: 1rem/1.5 ui-monospace, monospace; }
-h2 { font-size: 1.25rem; margin: 1.25rem 0 .25rem; }
-#regler { display: grid; grid-template-columns: 1.6rem 56px minmax(0, 1fr) 56px; gap: .7rem; align-items: center; }
-#regler output { font-size: 2.6rem; line-height: 1; font-weight: 800; }
-#regler button { font-size: 1.8rem; line-height: 1; padding: 0; }
-#regler button:disabled { opacity: .35; }
-#regler input { width: 100%; height: 44px; margin: 0; accent-color: var(--gruen); }
-#boxen { list-style: none; margin: .7rem 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
-#boxen li { display: flex; gap: .6rem; align-items: center; min-height: 52px; padding: .3rem .7rem; border-radius: 10px; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); font-size: 1rem; line-height: 1.15; font-weight: 600; }
-#boxen b { font-size: 1.7rem; line-height: 1; }
-#ziel { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: calc(.5rem + env(safe-area-inset-top)) 1rem .5rem; overflow: hidden; }
-#ziel p { margin: 0; font-size: 1.2rem; }
-#ziel b { font-size: min(13rem, 30dvh); line-height: .95; font-weight: 800; }
-#ziel strong { font-size: 1.8rem; line-height: 1.1; }
-#urteil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#urteil .zweit { padding-inline: .2rem; font-size: 1rem; }
-@media (max-height: 700px) { #ziel b { font-size: 16dvh; } #ziel strong { font-size: 1.35rem; } #ziel p { font-size: 1rem; line-height: 1.25; } }
-#band { align-self: stretch; margin: calc(-.5rem - env(safe-area-inset-top)) -1rem auto; padding: calc(.5rem + env(safe-area-inset-top)) 1rem .4rem; background: #1c1716; color: #ffd23f; border-bottom: 6px solid #ffd23f; }
-#ziel #band strong { display: block; font-size: 2rem; line-height: 1.1; text-transform: uppercase; letter-spacing: .04em; }
-#band span { font-size: 1.1rem; }
-#ziel.alt b { font-size: min(10rem, 18dvh); }
-#ziel.alt strong { font-size: 1.5rem; }
-#ziel.alt #zielgrund { margin-bottom: auto; }
-@media (max-height: 700px) { #ziel #band strong { font-size: 1.3rem; } #band { padding-bottom: .15rem; border-bottom-width: 4px; } #band span { font-size: .95rem; } #ziel.alt b { font-size: 11dvh; } #ziel.alt strong { font-size: 1.2rem; } #ziel.alt #zielwas { display: none; } }
+/* Schriftgröße: 1rem = normale Textgröße des iPhones (17 pt). Safari übernimmt damit die dort eingestellte Größe. */
+html{font-size:17px;-webkit-text-size-adjust:100%}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+#geraet{--bg:#fff;--text:#000;--leise:#515157;--linie:#c9c9ce;--feld:#eeeef1;--knopf:#000;--aufknopf:#fff;--blatt:#fff;
+  background:var(--bg);color:var(--text);color-scheme:light;height:100dvh;overflow:hidden;font-family:-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0}
+#geraet.dunkel{--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;color-scheme:dark}
+@media (prefers-color-scheme:dark){#geraet:not(.hell){--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;color-scheme:dark}}
+.f1{--f:#0b5fcc;--s:#ffffff}.f2{--f:#ffc61a;--s:#000000}.f3{--f:#c9202e;--s:#ffffff}.f4{--f:#1d7d45;--s:#ffffff}.f5{--f:#c9a7ee;--s:#000000}.f6{--f:#f58220;--s:#000000}.f7{--f:#4a2b16;--s:#ffffff}.f8{--f:#6c737c;--s:#ffffff}.fK{--f:#ffb8cf;--s:#000000}.fx{--f:var(--feld);--s:var(--text)}
 
-#kinderwahl { display: flex; align-items: center; gap: .7rem; min-height: 48px; margin-top: .5rem; }
-#kinderbox { width: 28px; height: 28px; margin: 0; accent-color: var(--gruen); }
+#app{height:100%;container-type:size;font-size:1.18rem;line-height:1.3;position:relative}
+#app button,#app input,#app select{font:inherit;color:inherit;border:0;background:none;padding:0;border-radius:0;-webkit-appearance:none;appearance:none;text-align:inherit}
+#app button{cursor:pointer;touch-action:manipulation}
+#app :focus-visible{outline:3px solid var(--text);outline-offset:3px}
+h1:focus,h2:focus{outline:0!important}
+.seite{height:100%;display:flex;flex-direction:column}
+.rolle{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 24px}
+.uhr{height:env(safe-area-inset-top,0);flex:none}
+.leiste{display:flex;justify-content:space-between;align-items:center;flex:none;min-height:56px;padding:0 8px}
+.leiste button{min-height:56px;padding:0 12px;font-weight:600;display:flex;align-items:center;gap:4px}
+.leiste svg{width:1.2em;height:1.2em;margin-left:-4px}
+svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-size:2rem;line-height:1.1;font-weight:700;letter-spacing:-.022em;overflow-wrap:break-word;hyphens:auto}
+h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.leise{color:var(--leise)}
+.fuss{flex:none;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0));background:var(--bg)}
+#app .haupt{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:68px;border-radius:34px;padding:10px 24px;background:var(--knopf);color:var(--aufknopf);font-weight:600;font-size:1.26rem;line-height:1.15}
+#app .haupt:active,.kachel:active,.box:active,.packung:active{opacity:.75}
+#app .neben{display:grid;place-items:center;text-align:center;width:100%;min-height:60px;font-weight:600}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Start */
+.kopf{padding:20px 0 14px}
+#app .suchfeld{display:flex;align-items:center;width:100%;min-height:52px;border-radius:14px;background:var(--feld);padding:6px 16px;color:var(--leise)}
+#app input.suchfeld{color:var(--text);outline-offset:0}
+.suchfeld::placeholder{color:var(--leise);opacity:1}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 26px}
+#app .kachel{background:var(--feld);border-radius:18px;padding:14px 16px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.kachel strong{font-weight:600;font-size:1.24rem}
+#app .kachel.alt{background:#000;color:#fff}.dunkel #app .kachel.alt{background:#fff;color:#000}
+#app .box{display:flex;align-items:center;gap:16px;width:100%;padding:12px 0;border-bottom:1px solid var(--linie)}
+#app .box:first-of-type{border-top:1px solid var(--linie)}
+.nr{background:var(--f);color:var(--s);display:grid;place-items:center;flex:none;font-weight:700;letter-spacing:-.03em;line-height:1;width:1.62em;height:1.62em;border-radius:.4em;font-size:2.3rem}
+.nr.klein{font-size:1.4rem}
+.box strong,.packung strong{display:block;font-weight:600;line-height:1.2;font-size:1.24rem;overflow-wrap:break-word;hyphens:auto}
+.box span,.packung span{display:block}
+#app .still{min-height:60px;font-weight:600;margin-top:8px}
+
+#app .box.eng{padding:9px 0}.eng .nr{font-size:1.9rem}
+
+/* Listen */
+.boxkopf{background:var(--f);color:var(--s);flex:none}
+.boxkopf>div:last-child{display:flex;align-items:center;gap:18px;padding:0 20px 18px}
+.boxkopf b{font-size:5.4rem;line-height:.86;letter-spacing:-.05em;font-weight:700}
+.boxkopf h1{font-size:1.6rem}.boxkopf p{font-weight:600}
+#app .boxkopf :focus-visible{outline-color:var(--s)}
+.wahl{display:flex;background:var(--feld);border-radius:14px;padding:4px;margin:14px 0 4px}
+#app .wahl button{flex:1 1 auto;min-height:52px;border-radius:11px;text-align:center;font-weight:600;padding:4px 6px}
+#app .wahl [aria-pressed=true]{background:var(--knopf);color:var(--aufknopf)}
+.gruppe{padding:22px 0 8px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--linie)}
+.gruppe.alt h2{background:var(--knopf);color:var(--aufknopf);padding:6px 14px;border-radius:10px}
+#app .packung{display:flex;align-items:center;gap:14px;width:100%;padding:13px 0;border-bottom:1px solid var(--linie)}
+.packung>span{flex:1}.packung .bald{font-weight:600}.packung .zwei{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin-top:2px}
+.antwort{padding:18px 0 0;font-weight:600;font-size:1.24rem}
+
+/* Packung ansehen und ändern */
+.daten{border-top:1px solid var(--linie);margin-top:22px}
+.daten div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;padding:14px 0;border-bottom:1px solid var(--linie)}
+.daten dt{color:var(--leise)}.daten dd{font-weight:600}
+.ort{display:flex;align-items:center;gap:18px;margin:22px 0}.ort strong{font-size:1.32rem;line-height:1.2;display:block}
+.frist{font-size:1.6rem;font-weight:700;line-height:1.15;letter-spacing:-.015em}
+.frist.alt{display:inline-block;background:var(--knopf);color:var(--aufknopf);padding:6px 14px;border-radius:10px}
+.feld{display:block;margin-top:20px}.feld>span{display:block;font-weight:600;margin-bottom:6px}
+#app .eingabe{width:100%;min-height:60px;border-radius:14px;background:var(--feld);padding:8px 16px;font-size:1.24rem}
+.nrwahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.4rem,1fr));gap:10px}
+#app .nrwahl button{display:grid;place-items:center;min-height:72px;border-radius:18px;background:var(--f);color:var(--s);font-size:2.2rem;font-weight:700;line-height:1}
+#app .nrwahl [aria-pressed=true]{outline:4px solid var(--text);outline-offset:3px}
+.fehler{margin-top:16px;font-weight:600}
+
+/* Einrichten */
+.zahl{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;margin:20px 0 22px}
+.zahl output{text-align:center;font-size:5.6rem;font-weight:700;line-height:1;letter-spacing:-.05em}
+#app .zahl button{width:72px;height:72px;border-radius:36px;background:var(--feld);display:grid;place-items:center}
+.zahl svg{width:32px;height:32px}#app .zahl button:disabled{opacity:.3}
+.vorschaubox{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--linie);font-weight:600}
+#app .schalter{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:68px;border-bottom:1px solid var(--linie);font-weight:600}
+.schalter i{width:64px;height:38px;border-radius:19px;background:var(--leise);flex:none;position:relative;transition:background .2s}
+.schalter i::after{content:"";position:absolute;width:32px;height:32px;border-radius:16px;background:var(--bg);top:3px;left:3px;transition:transform .2s}
+.schalter[aria-checked=true] i{background:var(--knopf)}.schalter[aria-checked=true] i::after{transform:translateX(26px)}
+
+/* Scannen */
+.scan{background:#000;color:#fff;--text:#fff}
+.bild{flex:1;position:relative;overflow:hidden;background:#3a3d41;min-height:150px}
+.bild video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#rahmen{position:absolute;inset:7% 7% 7%;border-radius:30px;border:4px solid #fff}
+#rahmen.gut{border-width:8px}
+.scanfuss{background:#000;padding:16px 20px calc(12px + env(safe-area-inset-bottom,0));flex:none;max-height:72%;overflow-y:auto}
+.scanfuss .kleiner{margin-top:8px}.scanfuss>p:not(.kleiner){font-weight:600;font-size:1.32rem;line-height:1.2}
+.funde{margin:10px 0 2px}.funde li{list-style:none;display:flex;gap:12px;align-items:center;min-height:42px}.funde{padding:0}
+.funde i{width:28px;height:28px;border-radius:14px;border:2px solid #8e8e93;flex:none;display:grid;place-items:center}.funde .gut i{background:#fff;border-color:#fff;color:#000}.funde svg{width:18px;height:18px;visibility:hidden;stroke-width:3.4}.funde .gut svg{visibility:visible}
+.funde .gut{font-weight:600}
+.antworten{display:grid;gap:10px;margin:14px 0 4px}
+#app .antworten button{min-height:64px;border-radius:32px;background:#fff;color:#000;font-weight:600;font-size:1.26rem;text-align:center;padding:8px 20px}
+#app .scan .neben{color:#fff}
+.probe{position:absolute;left:50%;top:50%;width:66%;transform:translate(-50%,-50%) rotate(-2deg);background:#fff;color:#000;padding:20px 18px 14px;border-bottom:26px solid #7a8087;line-height:1.2;transition:opacity .25s}
+.probe strong{display:block;font-size:26px;letter-spacing:-.01em}.probe small{display:block;font-size:15px;margin-top:30px}
+
+/* Ergebnis: die Antwort füllt den Bildschirm */
+.erg{background:var(--f);color:var(--s);overflow-y:auto}
+.erg>h1{padding:26px 26px 0;font-size:2.15rem}
+.ziffer{flex:1 0 auto;min-height:24cqh;display:flex;align-items:center;padding:0 20px;font-weight:700;letter-spacing:-.06em;line-height:.74;font-size:min(46cqh,100cqw);animation:auf .45s cubic-bezier(.2,.9,.25,1)}
+.ziffer.lang{font-size:22cqh}
+@keyframes auf{from{transform:translateY(40px) scale(.86);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ziffer{animation:none}*{transition:none!important}}
+.erg>p{padding:0 26px 18px;font-weight:600;font-size:1.5rem;line-height:1.12}
+.blatt{background:var(--blatt);color:var(--text);border-radius:34px 34px 0 0;padding:22px 24px calc(10px + env(safe-area-inset-bottom,0));flex:none}
+.blatt h2{font-size:1.5rem}.blatt .haupt{margin:16px 0 4px}
+.blatt .bis{font-weight:600}.blatt .altband{display:inline-block;background:var(--knopf);color:var(--aufknopf);font-weight:700;padding:5px 12px;border-radius:10px;margin-bottom:10px}
+
+/* Blatt von unten und Meldung */
+.schleier{position:absolute;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;z-index:5}
+.schleier .blatt{width:100%;max-height:92%;overflow-y:auto;animation:hoch .28s ease-out}
+.schleier .blatt p{margin-top:8px}.schleier li{padding:12px 0;border-bottom:1px solid var(--linie)}.schleier ul{padding:0;list-style:none;margin-top:12px}
+@keyframes hoch{from{transform:translateY(60%)}}
+.meldung{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--knopf);color:var(--aufknopf);border-radius:18px;padding:4px 8px 4px 18px;margin-bottom:10px}
+#app .meldung button{min-height:56px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+
+/* Große Schrift am iPhone: untereinander statt nebeneinander */
+@container (max-width:17.5rem){
+  .kacheln,.paar{grid-template-columns:1fr}.kacheln{gap:10px}
+  .nr{font-size:1.7rem}.nr.klein{font-size:1.15rem}
+  .wahl{flex-direction:column}
+  .boxkopf b{font-size:3.4rem}.boxkopf h1{font-size:1.25rem}
+  h1{font-size:1.6rem}.erg>h1{font-size:1.7rem;padding-top:12px}.erg>p{font-size:1.2rem;padding-bottom:10px}
+  .ziffer{font-size:26cqh;min-height:21cqh}
+  .zahl output{font-size:3.6rem}
+  .fuss,.rolle{padding-left:16px;padding-right:16px}
+  .blatt{padding-left:18px;padding-right:18px}
+  .packung .nr.klein{align-self:flex-start}
+}
+@container (max-width:11rem){.box,.ort{flex-direction:column;align-items:flex-start!important;gap:8px!important}.packung{flex-direction:column;align-items:flex-start!important;gap:6px!important}.boxkopf>div:last-child{flex-direction:column;align-items:flex-start;gap:4px}}
+@container (max-height:700px){.kopf{padding-top:8px}.erg>h1{padding-top:12px}.blatt{padding-top:16px}.blatt .haupt{margin-top:12px}}
+
+/* Vorschau am Computer: iPhone-Rahmen und Schalter daneben, gehört nicht zur App */
+@media (min-width:700px){
+  body.vorschau{display:flex;gap:56px;justify-content:center;align-items:flex-start;padding:28px;background:#d4d6da;min-height:100vh;color:#000}
+  .vorschau #geraet{width:390px;height:844px;border-radius:54px;box-shadow:0 0 0 10px #111;flex:none;position:relative}
+  .vorschau #geraet.klein{width:375px;height:667px;border-radius:12px}
+  .vorschau .uhr{height:44px}.vorschau .klein .uhr{height:20px}
+}
+#vorschau{width:300px;font:16px/1.4 -apple-system,"Segoe UI",sans-serif}
+#vorschau h3{font-size:16px;margin:18px 0 6px}#vorschau h3:first-child{margin-top:0}
+#vorschau button{font:inherit;display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;cursor:pointer;color:#000}
+#vorschau button:hover{background:#c4c7cc}#vorschau button[aria-pressed=true]{background:#000;color:#fff}
+@media (max-width:699px){#vorschau{display:none}}
+.vorschau .rolle,.vorschau .erg,.vorschau .scanfuss,.vorschau .blatt{scrollbar-width:none}
+.vorschau .uhr::before{content:"9:41";display:block;padding:15px 0 0 38px;font-size:16px;font-weight:600;line-height:1.2}
+.vorschau .klein .uhr::before{padding:1px 0 0 14px;font-size:13px}
+body.nurbild{padding:12px!important;display:block!important;min-height:0!important}
+.nurbild #geraet{width:390px;height:844px;border-radius:54px;box-shadow:0 0 0 10px #111;position:relative}
+.nurbild #geraet.klein{width:375px;height:667px;border-radius:12px}
+.nurbild .uhr{height:44px}.nurbild .klein .uhr{height:20px}
+/* Überschriften und Kopfzeile wachsen nur bis zu einer Grenze, sonst bleibt kein Platz für den Inhalt. Apple macht es bei seinen Leisten genauso. */
+@container (max-width:11rem){
+  .leiste{font-size:27px}h1,.erg>h1,.boxkopf h1{font-size:42px}h2,.blatt h2{font-size:40px}.erg>p,.frist{font-size:38px}.scanfuss>p:not(.kleiner){font-size:36px}
+  .box strong,.packung strong,.kachel strong,#app .haupt,.antwort,#app .antworten button{font-size:42px}.funde,.probe{font-size:32px}
+  .ziffer{font-size:22cqh;min-height:18cqh}.bild{min-height:120px}
+}
+#app{overflow-wrap:anywhere;hyphens:auto}
+#app button,.nr,.zahl,.boxkopf b{overflow-wrap:normal}#app .box,#app .packung,#app .schalter,#app .kachel,#app .haupt,#app .neben{overflow-wrap:anywhere}
+/* Sehr große Schrift: Die Ziffer steht ohnehin im Satz darüber, Platz bekommt der Knopf */
+@container (max-width:13.5rem){.ziffer{font-size:13cqh;min-height:0;padding-top:6px;padding-bottom:8px}.erg>p{padding-bottom:6px}.blatt{padding-top:14px}.blatt h2{font-size:1.25rem}.blatt .haupt{margin-top:10px}#app .erg .neben{min-height:52px}.boxkopf b{letter-spacing:0}.schalter,.vorschaubox{align-items:flex-start!important;padding:10px 0!important}}
+@container (max-width:11rem){.altband,.vorschaubox,#app .schalter,.schleier li,.scanfuss .kleiner,.blatt .bis{font-size:36px}.vorschaubox .nr{font-size:40px}.gruppe{flex-wrap:wrap}}
+#geraet.dunkel .nr.f7{box-shadow:inset 0 0 0 1.5px #8d6a4f}@media (prefers-color-scheme:dark){#geraet:not(.hell) .nr.f7{box-shadow:inset 0 0 0 1.5px #8d6a4f}}
+
+.hinweis{margin-top:20px}#vorschau p{margin:0 0 18px}

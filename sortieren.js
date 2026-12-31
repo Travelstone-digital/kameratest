@@ -31,8 +31,13 @@ const Sortieren = (() => {
     sonstiges: `baldrian, melatonin, johanniskraut, ginkgo, nikotin, doxylamin, hopfen`,
     muskel: `capsaicin, beinwell, arnika`,
   };
+  // Wofür Verordnetes ist, falls es keine eigene Box dafür gibt. Alles andere kommt zu Sonstiges.
+  const ZWECK = {
+    erkaeltung: `Flutide, Broncho-Spray, InfectoDexaKrupp, Viani, Berodual, Symbicort, Foster, Spiriva, Salbubronch, Sultanol, salbutamol, budesonid, formoterol, fluticason, beclometason, montelukast`,
+    allergie: `Acarizax`, wunden: `Fynzur`,
+  };
   // Endungen, die ganze Wirkstoffgruppen verraten
-  const ENDUNGEN = [[/(pril|sartan|olol|dipin|thiazid|gliptin|gliflozin|xaban|citalopram|triptylin|ipramin|azepam|tiapin|zapin|(?<!ny)statin)$/, 'dauer'], [/triptan$/, 'schmerz'], [/prazol$/, 'magen'],
+  const ENDUNGEN = [[/(pril|sartan|olol|dipin|thiazid|gliptin|gliflozin|xaban|citalopram|triptylin|ipramin|azepam|tiapin|zapin|(?<!ny)statin)$/, 'dauer'], [/triptan$/, 'schmerz'], [/piprazol$/, 'dauer'], [/(?<!pi)prazol$/, 'magen'],
     [/(cillin|mycin|cyclin|floxacin|ciclovir)$|^cef[a-z]{4,}/, 'antibiotika'], [/conazol$/, 'wunden']];
   const ANWENDUNG = {
     augen: /augen(tropfen|salbe|gel|bad)|ohren(tropfen|spray)|bindehaut|trockene augen/,
@@ -95,9 +100,10 @@ const Sortieren = (() => {
 
   // Treffer im Text: kurze Namen nur als ganzes Wort, lange auch innerhalb ("Pantoprazol-ADGC"). Der längste gewinnt.
   // Ein verordneter Wirkstoff geht vor: Aus "Amoxiclav Basics" wurde sonst über das Vitaminpräparat Basica die Vitamin-Box.
+  // "Capecitabin ACC": Hinter einem Wirkstoff ist ACC die Firma, nicht das Hustenmittel.
   function suche(text) {
     const w = schlicht(text).split(' '), e = w.join('');
-    const alle = ALLE.filter(x => x.e.length >= 6 ? e.includes(x.e) : w.includes(x.e) || x.name.includes('-') && e.includes(x.e));
+    const alle = ALLE.filter(x => x.e.length >= 6 ? e.includes(x.e) : (x.e === 'acc' ? w.includes('acc') && !w.slice(0, w.indexOf('acc')).some(v => v.length >= 6) : w.includes(x.e)) || x.name.includes('-') && e.includes(x.e));
     for (const wort of w) for (const [muster, thema] of ENDUNGEN) if (wort.length >= 6 && muster.test(wort)) alle.push({ thema, name: wort, art: 'Wirkstoff' });
     return alle.find(x => x.art === 'Wirkstoff' && Boxen.VERORDNET.includes(x.thema)) ?? alle[0] ?? null;
   }
@@ -119,10 +125,13 @@ const Sortieren = (() => {
     return t.thema;
   }
 
-  /** thema null = nachfragen; kind = Kindermittel; rezept.pflicht: ja, nein, teils, ? */
+  const ZWECKE = eintraege(ZWECK, 'Zweck');
+  const zweck = text => { const e = eng(text); return ZWECKE.find(x => e.includes(x.e))?.thema ?? null; };
+
+  /** thema null = nachfragen; kind = Kindermittel; zweck = wofür, nur bei bekanntem Verordnetem; rezept.pflicht: ja, nein, teils, ? */
   function sortiere({ name = '', texte = [] }) {
     const r = einordnen({ name, texte });
-    return r.tier ? r : { ...r, kind: istKind(name, texte.map(schlicht)), rezept: rezept(name, texte) };
+    return r.tier ? r : { ...r, zweck: zweck(name) ?? zweck(r.grund), kind: istKind(name, texte.map(schlicht)), rezept: rezept(name, texte) };
   }
   function einordnen({ name, texte }) {
     const zeilen = texte.map(schlicht), formen = [schlicht(name), ...zeilen.filter(z => z.length < 60)].join(' | ');
