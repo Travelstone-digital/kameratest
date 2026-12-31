@@ -48,6 +48,37 @@ const Sortieren = (() => {
   };
   // Tierarznei gehört in keine Box für Menschen
   const TIER = /\b(metacam|rimadyl|frontline|bravecto|milbemax|drontal|onsior|loxicom|nexgard|advocate)\b|\bad us vet|\bfur tiere\b|\btierarznei|\b(fur|bei) (hunden?|katzen|kaninchen|meerschweinchen|pferden?)\b/;
+  // Kindermittel: Der Name sagt es, das Produkt ist nur für Kinder, oder die Packung nennt nur Babys und Kleinkinder.
+  // "Für Kinder ab 6 Jahren und Erwachsene" oder "für Kinder unzugänglich aufbewahren" zählt nicht.
+  const KIND_NAME = /\b(babys?|kinder[a-z]*|kids|junior|kleinkind(er)?|sauglinge?)\b/;
+  const KIND_PRODUKT = /\b(infectodexakrupp|zymafluor|d fluoretten|osanit|dentinox|viburcol|oralpadon|infectodiarrstop|kummelzapfchen|carum carvi|penaten|bubchen|mirfulan)\b/;
+  const KIND_TEXT = /\b(sauglinge?n?|babys?|kleinkind(er|ern)?|neugeborenen?)\b|\bkinder[n]? (von|bis)\b/;
+  const KIND_NICHT = /unzuganglich|nicht (fur|bei|geeignet|anwenden)|schwanger|stillz|unter \d/;
+  const ERWACHSEN = /\ber?[vwn]+achs/;
+  function istKind(name, zeilen) {
+    const n = schlicht(name), alles = [n, ...zeilen].join(' | ');
+    if (KIND_NAME.test(n) || KIND_PRODUKT.test(n)) return true;
+    const mg = Number(alles.match(/\b(\d{2,4}) mg\b/)?.[1] ?? 0);
+    if (/\b(ibuprofen|ibuflam|ibu|nurofen|paracetamol|ben u ron)\b/.test(n)) {   // Fiebersaft und niedrig dosierte Zäpfchen
+      if (/saft|suspension|sirup/.test(alles) && !/magensaft/.test(alles)) return true;
+      if (/zapfchen/.test(alles) && mg && mg <= (/paracetamol|ben u ron/.test(n) ? 250 : 150)) return true;
+    }
+    return !zeilen.some(z => ERWACHSEN.test(z)) && zeilen.some(z => KIND_TEXT.test(z) && !KIND_NICHT.test(z));
+  }
+  // Verschreibungspflicht: Der Aufdruck ist Pflicht und zählt zuerst, danach die amtliche Liste der Wirkstoffe
+  const IMMER = new Set(AMTLICH.IMMER.split(' ')), TEILS = new Set(AMTLICH.TEILS.split(' '));
+  function amtlich(text, menge = IMMER) {
+    for (const wort of schlicht(text).split(' ')) for (let l = wort.length; l >= 6; l--) { const w = wort.slice(0, l); if ((l === wort.length || l >= 8) && menge.has(w)) return w; }   // auch "Levothyroxinnatrium"
+    return null;
+  }
+  function rezept(name, texte) {
+    const zeilen = texte.map(eng);
+    if (zeilen.some(z => /^verschreibungs?[po]/.test(z))) return { pflicht: 'ja', quelle: 'Aufdruck' };
+    if (zeilen.some(z => /^apothekenpfl/.test(z))) return { pflicht: 'nein', quelle: 'Aufdruck' };
+    for (const z of [name, ...texte]) { const w = amtlich(z); if (w) return { pflicht: 'ja', quelle: `amtliche Liste „${w}“` }; }
+    for (const z of [name, ...texte]) { const w = amtlich(z, TEILS); if (w) return { pflicht: 'teils', quelle: `amtliche Liste „${w}“` }; }
+    return { pflicht: '?', quelle: '' };
+  }
   const SCHMERZ = /schmerz|fieber|migrane/;   // zählt zuletzt: Buscopan plus und BoxaGrippal nennen auch Schmerzen
   const AUF_DIE_HAUT = /\b(creme|salbe|gel|lotion|emulsion|schmerzgel|wundsalbe|heilsalbe|balsam|hautspray)\b|(salbe|creme)\b/;
   const TABLETTE = /tablette|kapsel|dragee|zapfchen|saft|sirup|brause/;
@@ -88,15 +119,23 @@ const Sortieren = (() => {
     return t.thema;
   }
 
-  /** @returns {{thema: string|null, sicher: boolean, grund: string, vorschlaege: string[]}} */
+  /** thema null = nachfragen; kind = Kindermittel; rezept.pflicht: ja, nein, teils, ? */
   function sortiere({ name = '', texte = [] }) {
+    const r = einordnen({ name, texte });
+    return r.tier ? r : { ...r, kind: istKind(name, texte.map(schlicht)), rezept: rezept(name, texte) };
+  }
+  function einordnen({ name, texte }) {
     const zeilen = texte.map(schlicht), formen = [schlicht(name), ...zeilen.filter(z => z.length < 60)].join(' | ');
     if ([schlicht(name), ...zeilen].some(z => TIER.test(z))) return { thema: null, tier: true, sicher: true, grund: 'Tierarznei', vorschlaege: [] };
     const t = suche(name);
     if (t) return { thema: nachForm(t, formen, name), sicher: true, grund: `${t.art} „${t.name}“`, vorschlaege: [] };
+    const a = amtlich(name);   // unbekannter Name, aber ein Wirkstoff aus der amtlichen Liste
+    if (a) return { thema: nachForm({ thema: 'dauer', e: a }, formen, name), sicher: true, grund: `amtliche Liste „${a}“`, vorschlaege: [] };
     const punkte = Object.entries(ANWENDUNG).map(([thema, m]) => [thema, [schlicht(name), ...zeilen].filter(z => m.test(z)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
     if (punkte.length === 1 || punkte.length > 1 && punkte[0][1] >= 2 * punkte[1][1]) return { thema: punkte[0][0], sicher: true, grund: 'Anwendung auf der Packung', vorschlaege: [] };
     for (const z of texte) { const w = suche(z); if (w?.art === 'Wirkstoff') { const thema = nachForm(w, formen, name); return { thema, sicher: !punkte.length || punkte.some(p => p[0] === thema), grund: `Wirkstoff „${w.name}“`, vorschlaege: [...new Set([thema, ...punkte.map(p => p[0])])].slice(0, 3) }; } }
+    const amt = rezept('', texte);
+    if (amt.pflicht === 'ja') return { thema: nachForm({ thema: 'dauer', e: '' }, formen, name), sicher: true, grund: `verschreibungspflichtig, ${amt.quelle}`, vorschlaege: [] };
     if (punkte.length) return { thema: null, sicher: false, grund: 'Mehrere Anwendungen', vorschlaege: punkte.slice(0, 3).map(p => p[0]) };
     if ([schlicht(name), ...zeilen].some(z => SCHMERZ.test(z))) return { thema: 'schmerz', sicher: true, grund: 'Anwendung auf der Packung', vorschlaege: [] };
     const f = fast(name);

@@ -55,3 +55,6 @@ h2 { font-size: 1.25rem; margin: 1.25rem 0 .25rem; }
 #ziel.alt strong { font-size: 1.5rem; }
 #ziel.alt #zielgrund { margin-bottom: auto; }
 @media (max-height: 700px) { #ziel #band strong { font-size: 1.3rem; } #band { padding-bottom: .15rem; border-bottom-width: 4px; } #band span { font-size: .95rem; } #ziel.alt b { font-size: 11dvh; } #ziel.alt strong { font-size: 1.2rem; } #ziel.alt #zielwas { display: none; } }
+
+#kinderwahl { display: flex; align-items: center; gap: .7rem; min-height: 48px; margin-top: .5rem; }
+#kinderbox { width: 28px; height: 28px; margin: 0; accent-color: var(--gruen); }

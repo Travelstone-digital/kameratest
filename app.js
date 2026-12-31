@@ -2,7 +2,7 @@ import { gedruckteDaten, DatumSammler, leseCode, text, kurz, ohneLangeNummern, j
 import { NamenSammler } from './name.js';
 import { Wechsel } from './wechsel.js';
 
-const FASSUNG = 'Kameratest 6';
+const FASSUNG = 'Kameratest 7';
 const $ = id => document.getElementById(id);
 document.querySelector('#anfang h1').textContent = document.title = FASSUNG;   // zeigt, dass wirklich die neue Fassung läuft
 const video = $('video'), schnitt = document.createElement('canvas');
@@ -30,12 +30,14 @@ function ausschnitt() {
 
 // Anzahl der Boxen, gemerkt auf diesem iPhone
 let anzahl = 6; try { anzahl = Boxen.grenze(localStorage.getItem('boxen') ?? 6); } catch {}
+let kinder = true; try { kinder = localStorage.getItem('kinderbox') !== 'nein'; } catch {}
 function zeigeBoxen(n = anzahl) {
   anzahl = Boxen.grenze(n); try { localStorage.setItem('boxen', anzahl); } catch {}
   $('zahl').value = $('anzahl').value = anzahl; $('weniger').disabled = anzahl <= Boxen.MIN; $('mehr').disabled = anzahl >= Boxen.MAX;
-  $('boxen').replaceChildren(...Boxen.einteilung(anzahl).map(b => { const li = document.createElement('li'), nr = document.createElement('b'); nr.textContent = b.nr; li.append(nr, b.name); li.style.background = b.farbe.grund; li.style.color = b.farbe.schrift; return li; }));
+  $('boxen').replaceChildren(...[...Boxen.einteilung(anzahl), ...(kinder ? [Boxen.KINDER] : [])].map(b => { const li = document.createElement('li'), nr = document.createElement('b'); nr.textContent = b.nr; li.append(nr, b.name); li.style.background = b.farbe.grund; li.style.color = b.farbe.schrift; return li; }));
 }
 $('anzahl').oninput = e => zeigeBoxen(e.target.value); $('weniger').onclick = () => zeigeBoxen(anzahl - 1); $('mehr').onclick = () => zeigeBoxen(anzahl + 1);
+$('kinderbox').checked = kinder; $('kinderbox').onchange = e => { kinder = e.target.checked; try { localStorage.setItem('kinderbox', kinder ? 'ja' : 'nein'); } catch {} zeigeBoxen(); };
 zeigeBoxen();
 
 async function schleife() {
@@ -106,15 +108,15 @@ function zeige() {
 // Nach dem Erkennen: ganze Bildfläche in der Farbe der Box. Abgelaufenes behält seine Box und bekommt ein schwarz-gelbes Band.
 function zeigeZiel(an, datum) {
   $('ziel').hidden = !an; if (!an) return;
-  const r = packung.ziel, box = r.thema && Boxen.einteilung(anzahl).find(b => b.themen.includes(r.thema)), alt = datum < jetzt();
+  const r = packung.ziel, box = Boxen.ziel(r, anzahl, kinder), alt = datum < jetzt();
   $('ziel').style.background = box ? box.farbe.grund : '#ffffff'; $('ziel').style.color = box ? box.farbe.schrift : '#1c1716';
   $('band').hidden = !alt; $('ziel').classList.toggle('alt', alt); $('bandseit').textContent = alt ? `War haltbar bis ${text(datum)}` : '';
   $('zielwas').textContent = r.tier ? 'Keine Box' : box ? `Box ${box.farbe.wort}` : 'Welche Box?';
   $('zielnr').textContent = r.tier ? '✕' : box?.nr ?? '?';
   $('zielname').textContent = r.tier ? 'Für Tiere' : box?.name ?? 'Das weiß ich noch nicht';
-  $('zielgrund').textContent = r.tier ? 'Getrennt von euren Mitteln aufbewahren' : box ? Boxen.THEMEN[r.thema].name : r.vorschlaege.map(t => Boxen.THEMEN[t].name).join(' oder ');
+  $('zielgrund').textContent = r.tier ? 'Getrennt von euren Mitteln aufbewahren' : box ? [r.thema && Boxen.THEMEN[r.thema].name, r.rezept.pflicht === 'ja' && 'verschreibungspflichtig'].filter(Boolean).join(', ') : r.vorschlaege.map(t => Boxen.THEMEN[t].name).join(' oder ');
 }
-const zielText = p => !p.ziel ? '' : p.ziel.tier ? ', keine Box (Tierarznei)' : p.ziel.thema ? `, Box ${Boxen.boxVon(p.ziel.thema, anzahl)} von ${anzahl} (${Boxen.THEMEN[p.ziel.thema].name}, ${p.ziel.grund})` : `, Box unklar (${p.ziel.grund})`;
+const zielText = p => !p.ziel ? '' : p.ziel.tier ? ', keine Box (Tierarznei)' : (b => `${b ? `, Box ${b.nr} von ${anzahl}${kinder ? ' + K' : ''}` : ', Box unklar'} (${[p.ziel.thema && Boxen.THEMEN[p.ziel.thema].name, p.ziel.grund, p.ziel.kind && 'Kindermittel', p.ziel.rezept.pflicht === 'ja' && `Rezept: ${p.ziel.rezept.quelle}`].filter(Boolean).join(', ')})`)(Boxen.ziel(p.ziel, anzahl, kinder));
 
 function merke(urteil, datum = packung.gewaehlt ?? packung.daten.stand.daten[0] ?? null) {
   const p = packung; if (urteil === 'richtig' && p.gewaehlt != null) urteil = 'gefragt';

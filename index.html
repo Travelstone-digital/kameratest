@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Kameratest</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="stil.css?v=6">
+<link rel="stylesheet" href="stil.css?v=7">
 </head>
 <body>
 <main id="anfang">
@@ -18,6 +18,7 @@
   <section id="boxwahl">
     <h2>Wie viele Boxen hast du?</h2>
     <div id="regler"><output id="zahl" for="anzahl"></output><button id="weniger" aria-label="Eine Box weniger">−</button><input id="anzahl" type="range" min="2" max="8" step="1" aria-label="Anzahl der Boxen"><button id="mehr" aria-label="Eine Box mehr">+</button></div>
+    <label id="kinderwahl"><input id="kinderbox" type="checkbox"> Eigene Box für Baby und Kinder</label>
     <ol id="boxen"></ol>
   </section>
   <button id="los" class="gross">Kamera starten</button>
@@ -42,8 +43,9 @@
   <button id="kopieren" class="gross">Ergebnis kopieren</button>
   <button id="zurueck" class="gross zweit">Weiter testen</button>
 </main>
-<script src="boxen.js?v=6"></script>
-<script src="sortieren.js?v=6"></script>
-<script type="module" src="app.js?v=6"></script>
+<script src="boxen.js?v=7"></script>
+<script src="amtlich.js?v=7"></script>
+<script src="sortieren.js?v=7"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

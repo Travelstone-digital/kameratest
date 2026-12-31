@@ -26,6 +26,8 @@ const Boxen = (() => {
     { wort: 'Weiß', grund: '#ffffff', schrift: '#1c1716' },
     { wort: 'Braun', grund: '#5a3216', schrift: '#ffffff' },
   ];
+  // Die Kinder-Box liegt quer zu allen Themen. Sie hat einen Buchstaben statt einer Nummer, deshalb ändert sich an den anderen nichts.
+  const KINDER = { nr: 'K', name: 'Baby & Kinder', farbe: { wort: 'Rosa', grund: '#ffc9d9', schrift: '#1c1716' } };
   // Einteilung bei acht Boxen
   const VOLL = { schmerz: 1, dauer: 2, antibiotika: 2, magen: 3, wunden: 4, augen: 4, erkaeltung: 5, vitamine: 6, sonstiges: 6, muskel: 7, allergie: 8 };
   // Eine Box weniger: Immer wird die Box mit der höchsten Nummer in eine andere gelegt.
@@ -62,6 +64,8 @@ const Boxen = (() => {
         gemischt: da.some(t => VERORDNET.includes(t)) && da.some(t => !VERORDNET.includes(t)) };
     });
   }
+  /** Box für ein Ergebnis von Sortieren.sortiere, null = nachfragen */
+  const ziel = (r, n, kinder = false, eigene = {}) => r.tier ? null : kinder && r.kind ? KINDER : r.thema ? einteilung(n, eigene).find(b => b.themen.includes(r.thema)) : null;
   /** Was muss man wirklich umräumen? */
   function umraeumen(n1, n2, eigene1 = {}, eigene2 = eigene1) {
     const wege = new Map();
@@ -71,5 +75,5 @@ const Boxen = (() => {
     }
     return [...wege.values()];
   }
-  return { THEMEN, VERORDNET, FARBEN, MIN, MAX, AUFLOESEN, grenze, boxVon, einteilung, umraeumen };
+  return { THEMEN, VERORDNET, FARBEN, KINDER, ziel, MIN, MAX, AUFLOESEN, grenze, boxVon, einteilung, umraeumen };
 })();
