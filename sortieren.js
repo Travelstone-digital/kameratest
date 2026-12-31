@@ -6,14 +6,14 @@ const Sortieren = (() => {
   const PRODUKTE = {
     schmerz: `Aspirin, Dolormin, Neuralgin, Novalgin, Nurofen, Thomapyrin, Thomapyrin Tension Duo, Formigran, Ibuflam, Ibu-ratiopharm, Togal, Spalt, Titralgan, Eudorlin, Aktren, Ben-u-ron, Vivimed`,
     muskel: `Kytta, Mobilat, Rubaxx, Traumeel, Thermacare, ABC Wärme-Creme, Wärme-Creme, Wärmecreme, Wärmepflaster, Finalgon, Franzbranntwein, Pferdesalbe, Dolobene, Voltaren Schmerzgel, Proff`,
-    erkaeltung: `ACC, ACC akut, Aspirin Complex, BoxaGrippal, Bronchicum, Bronchipret, Capval, Contramutan, Dobendan, Dolo-Dobendan, Emser, Esberitox, Gelomyrtol, GeloRevoice, Grippostad, Isla Moos,
+    erkaeltung: `Nasenspray-ratiopharm, Nasentropfen-ratiopharm, Hustenstiller-ratiopharm, ACC, ACC akut, Aspirin Complex, BoxaGrippal, Bronchicum, Bronchipret, Capval, Contramutan, Dobendan, Dolo-Dobendan, Emser, Esberitox, Gelomyrtol, GeloRevoice, Grippostad, Isla Moos,
      Lemocin, Locabiosol, Meditonsin, Monapax, Mucosolvan, NasenDuo, Nasivin, Neo-Angin, Olynth, Otriven, Prospan, Rhinomer, Silomat, Sinupret, Soledum, Tantum Verde, Umckaloabo, Wick Medinait, Wick Vaporub, Pinimenthol, Mucoangin`,
     allergie: `Allergodil, Fenistil, Lorano, Tavegil, Vividrin, Zyrtec, Reactine, Livocab`,
     magen: `Agiolax, Buscopan, Buscomint, Dulcolax, Elotrans, Espumisan, Gaviscon, Iberogast, Imodium, Imodium akut, Kijimea, Kohle-Compretten, Laxoberal, Lefax, Mutaflor, OMNi-BiOTiC, Pantozol, Perenterol, Rennie,
      Riopan, Sab Simplex, Talcid, Tannacomp, Titralac, Vomacur, Vomex A, Vomex, Superpep, Movicol, Lactostop, Hepar-SL, Dulcosoft, Microlax`,
-    wunden: `Actimaris, Bepanthen, Bepanthol, Betaisodona, Canesten, Eucerin, Faktu, FeniHydrocort, Octenisept, Posterisan, Systral, Tyrosur, Vagisan, Zovirax, Compeed, Linola, Fucidine, Nyda, Lamisil, Ilon, Hametum, Zinksalbe, Soventol, Ebenol`,
-    augen: `Hylo Comod, Posiformin, Euphrasia, Berberil, Artelac, Systane, Otalgan, Otowaxol, Audispray, Vidisic, Corneregel`,
-    dauer: `Euthyrox, L-Thyrox, L-Thyroxin, Salbubronch, Sultanol, Spasmex, Marcumar, Eliquis, Xarelto, Jardiance, Januvia, Lantus, Novorapid, Beloc-Zok, Concor`,
+    wunden: `Actimaris, Neuroderm, Tannosynt, Bepanthen, Bepanthol, Betaisodona, Canesten, Eucerin, Faktu, FeniHydrocort, Octenisept, Posterisan, Systral, Tyrosur, Vagisan, Zovirax, Compeed, Linola, Fucidine, Nyda, Lamisil, Ilon, Hametum, Zinksalbe, Soventol, Ebenol`,
+    augen: `Hylo Comod, Dexafluid, Posiformin, Euphrasia, Berberil, Artelac, Systane, Otalgan, Otowaxol, Audispray, Vidisic, Corneregel`,
+    dauer: `Acarizax, Fynzur, Flutide, Broncho-Spray, InfectoDexaKrupp, Viani, Berodual, Symbicort, Foster, Spiriva, Euthyrox, L-Thyrox, L-Thyroxin, Salbubronch, Sultanol, Spasmex, Marcumar, Eliquis, Xarelto, Jardiance, Januvia, Lantus, Novorapid, Beloc-Zok, Concor`,
     vitamine: `Almased, Basica, Biolectra, Centrum, Cetebe, Femibion, Magnetrans, Magnesium Verla, Orthomol, Schwangerschafts-Vitamine, Schwangerschaftsvitamine, Tromcardin, Vitasprint, Zinkorotat, Vigantol, Dekristol, Ferro sanol, Eryfer`,
     sonstiges: `Antistax, Baldriparan, Gingium, Hoggar Night, Kamistad, Lasea, Nicorette, Nicotinell, Sedariston, Venostasin, Wala, Wobenzym, Tebonin, Neurapas, Vivinox, Dynexan`,
   };
@@ -24,8 +24,8 @@ const Sortieren = (() => {
     magen: `loperamid, domperidon, metoclopramid, mcp, dimenhydrinat, butylscopolamin, simeticon, macrogol, bisacodyl, lactulose, pankreatin, natriumpicosulfat, racecadotril, medizinische kohle, saccharomyces`,
     wunden: `dexpanthenol, povidon iod, hydrocortison, clotrimazol, bifonazol, terbinafin, nystatin, heparin, zinkoxid, octenidin`,
     augen: `bibrocathol`,
-    antibiotika: `amoxi, cotrim, cotrimoxazol, metronidazol, nitrofurantoin, fosfomycin, fluconazol, itraconazol`,
-    dauer: `levothyroxin, metformin, sertralin, opipramol, doxepin, prednisolon, prednison, methylprednisolon, dexamethason, betamethason, allopurinol, colchicin, carbimazol, salbutamol, budesonid, formoterol,
+    antibiotika: `amoxi, amoxiclav, cotrim, cotrimoxazol, metronidazol, nitrofurantoin, fosfomycin, fluconazol, itraconazol`,
+    dauer: `levothyroxin, fluticason, beclometason, mometason, finasterid, metformin, sertralin, opipramol, doxepin, prednisolon, prednison, methylprednisolon, dexamethason, betamethason, allopurinol, colchicin, carbimazol, salbutamol, budesonid, formoterol,
      montelukast, insulin, tamsulosin, risperidon, clopidogrel, phenprocoumon, trospium, furosemid, torasemid, tramadol, tilidin, hydromorphon, oxycodon, fentanyl, venlafaxin, duloxetin, pregabalin, gabapentin, levodopa`,
     vitamine: `vitamin, vitamine, multivitamin, magnesium, zink, calcium, eisen, folsäure, omega 3, selen, vitamin d3, vitamin b12`,
     sonstiges: `baldrian, melatonin, johanniskraut, ginkgo, nikotin, doxylamin, hopfen`,
@@ -44,8 +44,10 @@ const Sortieren = (() => {
     dauer: /blutdruck|herzinsuffizienz|schilddrus|diabetes|cholesterin|depressi|asthma|epilep/,
     antibiotika: /antibiotik|bakterielle/,
     vitamine: /nahrungserganzung|vitamin|mineralstoff|spurenelement/,
-    sonstiges: /einschlaf|schlafstorung|beruhigung|raucherentwohnung|innere unruhe/,
+    sonstiges: /zahnpflege|zahncreme|zahnpasta|naturkosmetik|deodorant|duschgel|shampoo|einschlaf|schlafstorung|beruhigung|raucherentwohnung|innere unruhe/,
   };
+  // Tierarznei gehört in keine Box für Menschen
+  const TIER = /\b(metacam|rimadyl|frontline|bravecto|milbemax|drontal|onsior|loxicom|nexgard|advocate)\b|\bad us vet|\bfur tiere\b|\btierarznei|\b(fur|bei) (hunden?|katzen|kaninchen|meerschweinchen|pferden?)\b/;
   const SCHMERZ = /schmerz|fieber|migrane/;   // zählt zuletzt: Buscopan plus und BoxaGrippal nennen auch Schmerzen
   const AUF_DIE_HAUT = /\b(creme|salbe|gel|lotion|emulsion|schmerzgel|wundsalbe|heilsalbe|balsam|hautspray)\b|(salbe|creme)\b/;
   const TABLETTE = /tablette|kapsel|dragee|zapfchen|saft|sirup|brause/;
@@ -61,12 +63,12 @@ const Sortieren = (() => {
   }
 
   // Treffer im Text: kurze Namen nur als ganzes Wort, lange auch innerhalb ("Pantoprazol-ADGC"). Der längste gewinnt.
+  // Ein verordneter Wirkstoff geht vor: Aus "Amoxiclav Basics" wurde sonst über das Vitaminpräparat Basica die Vitamin-Box.
   function suche(text) {
     const w = schlicht(text).split(' '), e = w.join('');
-    const t = ALLE.find(x => x.e.length >= 6 ? e.includes(x.e) : w.includes(x.e) || x.name.includes('-') && e.includes(x.e));
-    if (t) return t;
-    for (const wort of w) for (const [muster, thema] of ENDUNGEN) if (wort.length >= 6 && muster.test(wort)) return { thema, name: wort, art: 'Wirkstoff' };
-    return null;
+    const alle = ALLE.filter(x => x.e.length >= 6 ? e.includes(x.e) : w.includes(x.e) || x.name.includes('-') && e.includes(x.e));
+    for (const wort of w) for (const [muster, thema] of ENDUNGEN) if (wort.length >= 6 && muster.test(wort)) alle.push({ thema, name: wort, art: 'Wirkstoff' });
+    return alle.find(x => x.art === 'Wirkstoff' && Boxen.VERORDNET.includes(x.thema)) ?? alle[0] ?? null;
   }
   // Schreibfehler: nur ein Vorschlag, nie sicher
   function fast(text) {
@@ -79,6 +81,7 @@ const Sortieren = (() => {
   // Dieselbe Substanz gehört je nach Form woanders hin
   function nachForm(t, formen, name) {
     if (/augen|ohren/.test(formen) && t.thema !== 'allergie') return 'augen';
+    if (/nasen(spray|tropfen)/.test(formen) && /^(fluticason|beclometason|mometason|budesonid)$/.test(t.e)) return 'allergie';   // Kortison für die Nase
     const haut = AUF_DIE_HAUT.test(formen) && !TABLETTE.test(formen);
     if (haut) return t.thema === 'schmerz' ? 'muskel' : ['antibiotika', 'dauer', 'vitamine', 'allergie'].includes(t.thema) ? 'wunden' : t.thema;
     if (['ass', 'acetylsalicylsaure'].includes(t.e) && Number(schlicht(name).match(/\b(\d{2,4})\b/)?.[1] ?? 500) <= 100) return 'dauer';   // ASS 100 ist ein Herzmittel
@@ -88,6 +91,7 @@ const Sortieren = (() => {
   /** @returns {{thema: string|null, sicher: boolean, grund: string, vorschlaege: string[]}} */
   function sortiere({ name = '', texte = [] }) {
     const zeilen = texte.map(schlicht), formen = [schlicht(name), ...zeilen.filter(z => z.length < 60)].join(' | ');
+    if ([schlicht(name), ...zeilen].some(z => TIER.test(z))) return { thema: null, tier: true, sicher: true, grund: 'Tierarznei', vorschlaege: [] };
     const t = suche(name);
     if (t) return { thema: nachForm(t, formen, name), sicher: true, grund: `${t.art} „${t.name}“`, vorschlaege: [] };
     const punkte = Object.entries(ANWENDUNG).map(([thema, m]) => [thema, [schlicht(name), ...zeilen].filter(z => m.test(z)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
