@@ -43,7 +43,7 @@ const Daten = (() => {
   const nachName = (a, b) => a.name.localeCompare(b.name, 'de') || nachDatum(a, b);
   const haltbarZuerst = l => [...l.filter(p => !abgelaufen(p)), ...l.filter(abgelaufen)];
   /** Liste in Gruppen. box: Nummer oder null für alle. nach: 'box' | 'datum' | 'name' */
-  function gruppen({ box = null, nach = 'datum', suche = '' } = {}) {
+  function gruppen({ box = null, nach = 'datum', suche = '', altZuerst = box == null && !suche } = {}) {
     const worte = einfach(suche).split(' ').filter(Boolean);
     let l = stand.packungen.filter(p => (box == null || boxVon(p)?.nr === box) && worte.every(w => einfach(`${p.name} ${p.menge} ${p.stoff ?? ''}`).includes(w)));
     if (nach === 'box') return [...boxen(), null].map(b => ({ box: b, titel: b ? b.name : 'Ohne Box', l: haltbarZuerst(l.filter(p => (boxVon(p)?.nr ?? null) === (b?.nr ?? null)).sort(nachDatum)) })).filter(g => g.l.length);
@@ -51,7 +51,7 @@ const Daten = (() => {
     l.sort(nachDatum);
     const g = [{ titel: 'Läuft bald ab', l: l.filter(p => frist(p).art === 'bald') }, { titel: 'Länger haltbar', l: l.filter(p => frist(p).art === 'gut') }, { titel: 'Ohne Datum', l: l.filter(p => p.datum == null) }];
     const a = { titel: 'Abgelaufen', alt: true, l: l.filter(abgelaufen) };
-    return (box == null && !suche ? [a, ...g] : [...g, a]).filter(x => x.l.length);   // in Box und Suche liegt Haltbares oben, in der Übersicht zählt zuerst, was weg kann
+    return (altZuerst ? [a, ...g] : [...g, a]).filter(x => x.l.length);   // auf dem Bildschirm fällt zuerst auf, was weg kann. In der Suche und im Ausdruck einer Box steht Haltbares oben
   }
   const einfach = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 

@@ -1,16 +1,16 @@
 // Echte Kamera. Liest Name, Datum und Angaben mit den geprüften Regeln aus Fassung 8 und meldet nur den Stand an die Oberfläche.
 // Kein Bild verlässt das Gerät: Die Texterkennung läuft im Hintergrund auf dem iPhone, Bilder werden nicht gespeichert.
-import { gedruckteDaten, DatumSammler, leseCode, ohneLangeNummern } from './regeln.js?v=9';
-import { NamenSammler } from './name.js?v=9';
-import { Wechsel } from './wechsel.js?v=9';
-import { AngabenSammler } from './angaben.js?v=9';
+import { gedruckteDaten, DatumSammler, leseCode, ohneLangeNummern } from './regeln.js?v=10';
+import { NamenSammler } from './name.js?v=10';
+import { Wechsel } from './wechsel.js?v=10';
+import { AngabenSammler } from './angaben.js?v=10';
 
 const REIHE = [180, 90, 270, 0], HILFE_NACH = 25000, WEG_NACH = 1200;   // Millisekunden: ohne Ergebnis bis zur Hilfe, ohne Schrift im Bild bis „weggelegt“
 // Die Texterkennung lädt nur einmal, auch wenn die Kamera zwischendurch aus ist
 let leser = null, bereit = false, dran = null;
 function leserStarten() {
   if (leser) return;
-  leser = new Worker(new URL('./leser.js?v=9', import.meta.url), { type: 'module' });
+  leser = new Worker(new URL('./leser.js?v=10', import.meta.url), { type: 'module' });
   leser.onmessage = ({ data: e }) => { if (e.art === 'bereit') { bereit = true; dran?.leserBereit(); } else if (e.art === 'gelesen' || e.art === 'fehler') dran?.antwort(e); else aus(); };
   leser.onerror = () => aus();
   const aus = () => { leser?.terminate(); leser = null; bereit = false; dran?.kaputt(); };

@@ -1,6 +1,6 @@
-// Oberfläche. Sechs Bildschirme: Boxen festlegen, Start, Scannen, Ergebnis, Liste, Packung.
+// Oberfläche. Sechs Bildschirme: Boxen festlegen, Start, Scannen, Ergebnis, Liste, Packung. Zeichnungen kommen aus zeichnen.js, Bewegung und Ton aus bewegen.js.
 const App = (() => {
-  const app = document.getElementById('app'), $ = s => app.querySelector(s), D = Daten;
+  const app = document.getElementById('app'), $ = s => app.querySelector(s), D = Daten, Z = Zeichnen;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, z => `&#${z.charCodeAt(0)};`);
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const ZUR = svg('M15 5l-7 7 7 7'), HAKEN = svg('M5 12.5l4.5 4.5L19 7.5'), PLUS = svg('M12 4v16M4 12h16'), MINUS = svg('M4 12h16');
@@ -8,18 +8,18 @@ const App = (() => {
   const nr = (b, k = '') => `<b class="nr ${k} f${b?.nr ?? 'x'}">${b?.nr ?? '?'}</b>`;
   const hinweis = () => App.hinweis ? `<p class="leise hinweis">${esc(App.hinweis)}</p>` : '';
   const zurueck = t => `<div class="leiste"><button data-tu="zurueck">${ZUR}${t}</button>`;
-  let weg = [{ s: 'start' }], blatt = null, meldung = null, scan = null, entwurf = null, quelle = null;
+  let weg = [{ s: 'start' }], blatt = null, meldung = null, scan = null, entwurf = null, quelle = null, flug = null, offen = null;   // flug: Packung soll gleich in die Box fallen; offen: Deckel waren beim letzten Start offen
   const hier = () => weg.at(-1);
 
   /* ---------- Bildschirme ---------- */
   const seiten = {
     start() {
-      const l = D.stand.packungen, alt = l.filter(D.abgelaufen).length, bald = l.filter(p => D.frist(p).art === 'bald').length;
-      return `<div class="uhr"></div><div class="rolle"><h1 class="kopf" tabindex="-1">Hausapotheke</h1>
-        ${l.length ? `<button class="suchfeld" data-tu="liste" data-w="suche">Suchen</button>
-        <div class="kacheln"><button class="kachel${alt ? ' alt' : ''}" data-tu="liste" data-w="datum"><strong>Haltbarkeit</strong><span>${alt ? `${alt} abgelaufen` : bald ? `${bald} ${bald === 1 ? 'läuft' : 'laufen'} bald ab` : 'alles haltbar'}</span></button>
-        <button class="kachel" data-tu="liste" data-w="box"><strong>Artikelliste</strong><span>${zahlwort(l.length)}</span></button></div>` : '<p class="leise">Halte die erste Packung vor die Kamera. Die App sagt dir, in welche Box sie kommt.</p><br>'}
-        ${D.boxen().map(b => { const n = l.filter(p => D.boxVon(p)?.nr === b.nr).length; return `<button class="box${D.boxen().length > 5 ? ' eng' : ''}" data-tu="box" data-w="${b.nr}">${nr(b)}<span><strong>${esc(b.name)}</strong><span class="leise">${n ? zahlwort(n) : 'leer'}</span></span></button>`; }).join('')}
+      const l = D.stand.packungen, alt = l.filter(D.abgelaufen), bald = l.filter(p => D.frist(p).art === 'bald').length, boxen = D.boxen(), verb = bald === 1 ? 'läuft' : 'laufen';
+      const satz = !l.length ? 'Hausapotheke' : alt.length === 1 ? `${esc(Z.kurz(alt[0].name))} ist abgelaufen.` : alt.length ? `${alt.length} Packungen sind abgelaufen.` : 'Alles haltbar.';
+      return `<div class="uhr"></div><div class="rolle"><div class="lage"><h1 class="kopf" tabindex="-1">${satz}</h1>${alt.length ? `<button class="zeigen" data-tu="${alt.length === 1 ? 'packung' : 'liste'}" data-w="${alt.length === 1 ? alt[0].id : 'datum'}">Zeigen</button>` : ''}</div>
+        ${l.length ? `${bald ? `<p class="leise dazu">${alt.length ? `Dazu ${verb} ${bald} bald ab.` : `${bald} ${verb} bald ab.`}</p>` : ''}<button class="suchfeld" data-tu="liste" data-w="suche">Suchen</button>` : '<p class="leise">Halte die erste Packung vor die Kamera. Die App sagt dir, in welche Box sie kommt.</p>'}
+        <div class="regal${boxen.length > 4 ? ' drei' : ''}">${boxen.map(b => { const d = l.filter(p => D.boxVon(p)?.nr === b.nr), n = d.filter(D.abgelaufen).length; return `<button class="fach" data-tu="box" data-w="${b.nr}"><span class="sr">Box ${b.nr}</span>${Z.box(b.nr, d, !alt.length)}<span class="brett"><strong>${esc(b.name)}</strong>${n ? `<span class="altband">${n} abgelaufen</span>` : `<span class="leise">${d.length ? zahlwort(d.length) : 'leer'}</span>`}</span></button>`; }).join('')}</div>
+        ${l.length ? '<div class="kacheln"><button class="kachel" data-tu="liste" data-w="datum">Haltbarkeit</button><button class="kachel" data-tu="liste" data-w="box">Artikelliste</button></div>' : ''}
         <button class="still" data-tu="einrichten">Boxen ändern</button>${hinweis()}</div>
         <div class="fuss">${band()}<button class="haupt" data-tu="scannen">Packung scannen</button></div>`;
     },
@@ -33,18 +33,17 @@ const App = (() => {
         <div class="fuss"><button class="haupt" data-tu="einrichtenfertig">${erst ? 'Weiter' : 'Sichern'}</button></div>`;
     },
     liste(o) {
-      const b = o.box ? D.boxen().find(x => x.nr === o.box) : null, g = D.gruppen({ box: o.box ?? null, nach: o.nach, suche: o.suche }), n = g.reduce((s, x) => s + x.l.length, 0);
+      const b = o.box ? D.boxen().find(x => x.nr === o.box) : null, g = D.gruppen({ box: o.box ?? null, nach: o.nach, suche: o.suche, altZuerst: !!o.box || !o.suche }), n = g.reduce((s, x) => s + x.l.length, 0);
       const knopf = (k, t) => `<button data-tu="nach" data-w="${k}" aria-pressed="${o.nach === k}">${t}</button>`;
       const oben = `<div class="uhr"></div>${zurueck('Start')}${n ? '<button data-tu="teilenblatt">Teilen</button>' : ''}</div>`;
-      return `${b ? `<div class="boxkopf f${b.nr}">${oben}<div><b aria-hidden="true">${b.nr}</b><div><p>Box ${b.nr}</p><h1 tabindex="-1">${esc(b.name)}</h1></div></div></div>` : oben}
-        <div class="rolle">${b ? '' : `<h1 tabindex="-1">Artikelliste</h1><br><input class="suchfeld" type="search" placeholder="Suchen" aria-label="Suchen" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(o.suche)}">`}
+      return `${oben}<div class="rolle">${b ? `<div class="boxkopf">${Z.box(b.nr, D.stand.packungen.filter(p => D.boxVon(p)?.nr === b.nr))}<div><p class="leise">Box ${b.nr}</p><h1 tabindex="-1">${esc(b.name)}</h1></div></div>` : `<h1 tabindex="-1">Artikelliste</h1><br><input class="suchfeld" type="search" placeholder="Suchen" aria-label="Suchen" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(o.suche)}">`}
         <div class="wahl" role="group" aria-label="Sortieren">${b ? '' : knopf('box', 'Box')}${knopf('datum', 'Haltbarkeit')}${knopf('name', 'Name')}</div>
         <div id="treffer">${treffer(o, g, n)}</div></div>${meldung ? `<div class="fuss">${band()}</div>` : ''}`;
     },
     packung(o) {
       const p = D.stand.packungen.find(x => x.id === o.id); if (!p) return seiten.start();
       const b = D.boxVon(p), f = D.frist(p), zeile = (t, w) => w ? `<div><dt>${t}</dt><dd>${esc(w)}</dd></div>` : '';
-      return `<div class="uhr"></div>${zurueck('Zurück')}<button data-tu="bearbeiten">Ändern</button></div><div class="rolle"><h1 tabindex="-1">${esc(p.name)}</h1>
+      return `<div class="uhr"></div>${zurueck('Zurück')}<button data-tu="bearbeiten">Ändern</button></div><div class="rolle"><div class="schau">${Z.pack(p)}</div><h1 tabindex="-1">${esc(p.name)}</h1>
         <div class="ort">${nr(b)}<div>${p.tier ? '<strong>Keine Box</strong>Für Tiere, getrennt aufbewahren' : b ? `<strong>Box ${b.nr}</strong>${esc(b.name)}` : '<strong>Noch keine Box</strong>Tippe auf Ändern'}</div></div>
         <p class="frist ${f.art}">${f.lang}</p>${p.datum == null ? '' : `<p>${f.art === 'alt' ? 'War haltbar' : 'Haltbar'} bis ${D.monat(p.datum)}</p>`}
         <dl class="daten">${zeile('Inhalt', p.menge)}${zeile('Wirkstoff', p.stoff)}${zeile('Rezept', p.rezept && 'verschreibungspflichtig')}${zeile('Packungsnummer', p.pzn)}</dl></div>
@@ -66,7 +65,7 @@ const App = (() => {
     const q = o.suche.trim(), alt = g.flatMap(x => x.l).filter(D.abgelaufen).length, gut = n - alt;
     const satz = !q ? '' : `<p class="antwort" aria-live="polite">${!n ? 'Nein, nicht vorhanden.' : gut ? `Ja, ${zahlwort(gut)}${alt ? `, dazu ${alt} abgelaufen` : ''}.` : `Nur abgelaufen: ${zahlwort(alt)}.`}</p>`;
     if (!n && !q) return '<br><p class="leise">Hier ist noch nichts drin.</p>';
-    return satz + g.map(x => `${x.titel ? `<div class="gruppe${x.alt ? ' alt' : ''}">${o.nach === 'box' ? nr(x.box, 'klein') : ''}<h2>${esc(x.titel)}</h2></div>` : ''}${x.l.map(p => { const f = D.frist(p); return `<button class="packung" data-tu="packung" data-w="${p.id}">${o.box || o.nach === 'box' ? '' : nr(D.boxVon(p), 'klein')}<span><strong>${esc(p.name)}</strong><span class="zwei"><span class="${f.art === 'gut' ? '' : 'bald'}">${f.art === 'alt' && !x.alt ? 'abgelaufen, ' : ''}${f.art === 'bald' && o.nach === 'datum' ? `bis ${D.monat(p.datum)}` : f.kurz}</span>${p.menge ? `<span class="leise">${esc(p.menge)}</span>` : ''}</span></span></button>`; }).join('')}`).join('');
+    return satz + g.map(x => `${x.titel ? `<div class="gruppe${x.alt ? ' alt' : ''}">${o.nach === 'box' ? nr(x.box, 'klein') : ''}<h2>${esc(x.titel)}</h2></div>` : ''}${x.l.map(p => { const f = D.frist(p); return `<button class="packung${f.art === 'alt' ? ' vorbei' : ''}" data-tu="packung" data-w="${p.id}">${o.box || o.nach === 'box' ? '' : nr(D.boxVon(p), 'klein')}<i class="foto">${Z.pack(p)}</i><span><strong>${esc(p.name)}</strong><span class="zwei"><span class="${f.art === 'gut' ? '' : 'bald'}">${f.art === 'alt' && !x.alt ? 'abgelaufen, ' : ''}${f.art === 'bald' && o.nach === 'datum' ? `bis ${D.monat(p.datum)}` : f.kurz}</span>${p.menge ? `<span class="leise">${esc(p.menge)}</span>` : ''}</span></span></button>`; }).join('')}`).join('');
   };
   const band = () => meldung ? `<div class="meldung" role="status"><span>${esc(meldung.text)}</span><button data-tu="rueckgaengig">Rückgängig</button></div>` : '';
 
@@ -92,21 +91,20 @@ const App = (() => {
     const neu = scanfuss(); if (neu !== vorher) $('.scanfuss').innerHTML = neu;
     if ('licht' in z) { const k = $('[data-tu=licht]'); k.hidden = scan.licht == null; k.textContent = scan.licht ? 'Licht aus' : 'Licht an'; }
   }
-  function gefunden(p) { entwurf = { box: null, ...p }; ton(); hier().s = 'ergebnis'; quelle?.pause(); zeige(); }
+  function gefunden(p) { entwurf = { box: null, ...p }; flug = { von: $('#rahmen')?.getBoundingClientRect() ?? null }; hier().s = 'ergebnis'; quelle?.pause(); zeige(); }
 
   /* ---------- Ergebnis ---------- */
   function ergebnis() {
     const p = entwurf, b = D.boxVon(p), alt = D.abgelaufen(p);
     const daten = `<h2>${esc(p.name)}</h2>${p.menge ? `<p>${esc(p.menge)}</p>` : ''}<p class="bis">${alt ? 'war haltbar' : 'haltbar'} bis ${D.monat(p.datum)}</p>`;
-    if (p.tier) return `<div class="seite erg fx"><div class="uhr"></div><h1 tabindex="-1">Kommt in keine Box</h1><p>Für Tiere. Bitte getrennt von euren Mitteln aufbewahren.</p><div class="ziffer"></div><div class="blatt">${daten}<button class="haupt" data-tu="naechste" data-w="weg">Nächste Packung</button><div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig" data-w="weg">Fertig</button></div></div></div>`;
+    if (p.tier) return `<div class="seite erg"><div class="uhr"></div><h1 tabindex="-1">Kommt in keine Box</h1><p>Für Tiere. Bitte getrennt von euren Mitteln aufbewahren.</p><div class="buehne"><div class="rein allein">${Z.pack(p)}</div></div><div class="blatt">${daten}<button class="haupt" data-tu="naechste" data-w="weg">Nächste Packung</button><div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig" data-w="weg">Fertig</button></div></div></div>`;
     if (!b) return `<div class="seite"><div class="uhr"></div><div class="rolle"><h1 class="kopf" tabindex="-1">In welche Box?</h1><p>Hier bin ich nicht sicher.</p><br>${daten}<br>${D.boxen().map(x => `<button class="box" data-tu="boxwahl" data-w="${x.nr}">${nr(x)}<span><strong>${esc(x.name)}</strong></span></button>`).join('')}</div><div class="fuss"><button class="neben" data-tu="fertig" data-w="weg">Nicht aufnehmen</button></div></div>`;
-    return `<div class="seite erg f${b.nr}"><div class="uhr"></div><h1 tabindex="-1">Kommt in Box ${b.nr}</h1><div class="ziffer" aria-hidden="true">${b.nr}</div><p>${esc(b.name)}</p>
+    const drin = D.stand.packungen.filter(x => D.boxVon(x)?.nr === b.nr);
+    return `<div class="seite erg"><div class="uhr"></div><h1 tabindex="-1">Kommt in Box ${b.nr}</h1><p>${esc(b.name)}</p><div class="buehne"><div class="gbox"><div class="koerper">${Z.hinten(b.nr, drin)}<div class="rein ${Z.form(p)}">${Z.pack(p)}</div>${Z.vorne(b.nr)}</div></div></div>
       <div class="blatt">${alt ? '<span class="altband">Abgelaufen</span>' : ''}${daten}${alt
         ? '<button class="haupt" data-tu="naechste">Einsortieren</button><div class="paar"><button class="neben" data-tu="naechste" data-w="weg">Kommt weg</button><button class="neben" data-tu="aendernneu">Ändern</button></div>'
         : '<button class="haupt" data-tu="naechste">Nächste Packung</button><div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig">Fertig</button></div>'}</div></div>`;
   }
-  // Kurzer Doppelton, nur bei echter Kamera
-  let klang; const ton = () => { if (!quelle?.echt || !klang) return; for (const [f, t] of [[660, 0], [880, .12]]) { const o = klang.createOscillator(), g = klang.createGain(), a = klang.currentTime + t; o.frequency.value = f; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(.16, a + .02); g.gain.exponentialRampToValueAtTime(.0001, a + .2); o.connect(g).connect(klang.destination); o.start(a); o.stop(a + .22); } };
 
   /* ---------- Blätter von unten ---------- */
   const blaetter = {
@@ -120,6 +118,8 @@ const App = (() => {
     const o = hier(), voll = ['scannen', 'ergebnis'].includes(o.s), h = seiten[o.s](o);
     app.innerHTML = (voll ? h : `<div class="seite">${h}</div>`) + schleier();
     if (!voll || o.s === 'ergebnis') { const r = $('.rolle'); if (r) r.scrollTop = ziel; }
+    if (o.s === 'ergebnis' && flug) Bewegen.hinein($('.buehne') ?? app, flug.von); flug = null;
+    if (o.s === 'start' && !blatt && D.stand.packungen.length) { const zu = !D.stand.packungen.some(D.abgelaufen); if (zu && offen) Bewegen.deckelzu($('.regal')); offen = !zu; }
     (blatt ? $('.schleier h2') : $('h1'))?.setAttribute('tabindex', '-1'); (blatt ? $('.schleier h2') : $('h1'))?.focus({ preventScroll: true });
   }
   const geh = (s, o = {}) => { hier().hoehe = $('.rolle')?.scrollTop ?? 0; weg.push({ s, ...o }); zeige(); };
@@ -127,7 +127,7 @@ const App = (() => {
   const nurBild = () => { const r = $('.rolle')?.scrollTop ?? 0; zeige(r); };
   function starteScan() {
     scan = { phase: 'laden', name: null, datum: null, daten: [], licht: null }; if (hier().s === 'scannen') zeige(); else geh('scannen');
-    quelle ??= App.kamera(scanstand); if (quelle.echt) try { klang ??= new (window.AudioContext ?? window.webkitAudioContext)(); klang.resume(); } catch {}
+    quelle ??= App.kamera(scanstand); Bewegen.wecken();
     quelle.an($('#video'), $('#rahmen'), $('#probe'));
   }
   const aufnehmen = () => { const { fehler, monat, jahr, ...p } = entwurf; D.neu(p); };
@@ -156,12 +156,12 @@ const App = (() => {
       if (e.fehler) { nurBild(); const r = $('.rolle'); r.scrollTop = r.scrollHeight; return; }
       const { fehler, monat, jahr, ...p } = e; p.datum = monat == null ? null : jahr * 12 + monat; weg.pop();
       if (p.id) { D.aendern(p.id, p); return zeige(); }
-      entwurf = p; hier().s = 'ergebnis'; zeige();   // eingetippt oder berichtigt: die Box zeigen wie nach dem Scannen
+      entwurf = p; hier().s = 'ergebnis'; flug = { von: null }; zeige();   // eingetippt oder berichtigt: die Box zeigen wie nach dem Scannen
     },
-    boxwahl(w) { entwurf.box = w; zeige(); },
+    boxwahl(w) { entwurf.box = w; flug = { von: null }; zeige(); },
     naechste(w) { if (w !== 'weg') aufnehmen(); hier().s = 'scannen'; starteScan(); },
     fertig(w) { if (w !== 'weg') aufnehmen(); heim(); },
-    entfernen() { const p = D.stand.packungen.find(x => x.id === hier().id), zurueckholen = D.weg(p.id); meldung = { text: `${p.name} ist raus.`, zurueckholen }; weg.pop(); zeige(hier().hoehe); },
+    entfernen() { Bewegen.wecken(); const p = D.stand.packungen.find(x => x.id === hier().id), zurueckholen = D.weg(p.id); meldung = { text: `${p.name} ist raus.`, zurueckholen }; weg.pop(); zeige(hier().hoehe); },
     rueckgaengig() { meldung.zurueckholen(); meldung = null; nurBild(); },
     teilenblatt() { blatt = { art: 'teilen' }; nurBild(); }, blattzu() { blatt = null; nurBild(); },
     async teilen(w) { try { await Ausgabe.teilen(w, hier().box); } catch (e) { console.error(e); } blatt = null; nurBild(); },
@@ -171,6 +171,6 @@ const App = (() => {
   app.addEventListener('keydown', e => { if (e.key === 'Escape' && blatt) tu.blattzu(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && hier().s === 'scannen') quelle?.wieder?.(); });
 
-  const los = () => { if (!D.stand.fertig) { const { anzahl, kinder, arzt } = D.stand; entwurf = { anzahl, kinder, arzt }; weg = [{ s: 'einrichten' }]; } else weg = [{ s: 'start' }]; blatt = meldung = null; quelle?.aus(); quelle = null; zeige(); };
+  const los = () => { if (!D.stand.fertig) { const { anzahl, kinder, arzt } = D.stand; entwurf = { anzahl, kinder, arzt }; weg = [{ s: 'einrichten' }]; } else weg = [{ s: 'start' }]; blatt = meldung = offen = null; quelle?.aus(); quelle = null; zeige(); };
   return { los, tu, zeige, scanstand, get stand() { return { weg, scan, entwurf, blatt }; }, kamera: null, hinweis: '' };
 })();

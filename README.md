@@ -1,4 +1,4 @@
-# Hausapotheke, Testfassung 9
+# Hausapotheke, Testfassung 10
 
 Testseite zum Ausprobieren: liest Name und Haltbarkeitsdatum von Medikamentenpackungen mit der Handykamera, sagt die passende Box und führt eine Artikelliste.
 Alles läuft im Browser auf dem Gerät. Bilder werden weder gespeichert noch verschickt. Die Liste bleibt im Browser des Geräts.

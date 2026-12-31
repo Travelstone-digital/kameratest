@@ -3,11 +3,11 @@ html{font-size:17px;-webkit-text-size-adjust:100%}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
 *{box-sizing:border-box;margin:0;min-width:0}
 [hidden]{display:none!important}
-#geraet{--bg:#fff;--text:#000;--leise:#515157;--linie:#c9c9ce;--feld:#eeeef1;--knopf:#000;--aufknopf:#fff;--blatt:#fff;
+#geraet{--bg:#fff;--text:#000;--leise:#515157;--linie:#c9c9ce;--feld:#eeeef1;--knopf:#000;--aufknopf:#fff;--blatt:#fff;--rand:20px;--brett:#e6e8ec;--kante:#cbd0d6;--grau:#e3e4e7;
   background:var(--bg);color:var(--text);color-scheme:light;height:100dvh;overflow:hidden;font-family:-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0}
-#geraet.dunkel{--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;color-scheme:dark}
-@media (prefers-color-scheme:dark){#geraet:not(.hell){--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;color-scheme:dark}}
+#geraet.dunkel{--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;--brett:#242427;--kante:#46464b;--grau:#2f2f33;color-scheme:dark}
+@media (prefers-color-scheme:dark){#geraet:not(.hell){--bg:#000;--text:#fff;--leise:#b4b4bb;--linie:#3d3d41;--feld:#242427;--knopf:#fff;--aufknopf:#000;--blatt:#1c1c1e;--brett:#242427;--kante:#46464b;--grau:#2f2f33;color-scheme:dark}}
 .f1{--f:#0b5fcc;--s:#ffffff}.f2{--f:#ffc61a;--s:#000000}.f3{--f:#c9202e;--s:#ffffff}.f4{--f:#1d7d45;--s:#ffffff}.f5{--f:#c9a7ee;--s:#000000}.f6{--f:#f58220;--s:#000000}.f7{--f:#4a2b16;--s:#ffffff}.f8{--f:#6c737c;--s:#ffffff}.fK{--f:#ffb8cf;--s:#000000}.fx{--f:var(--feld);--s:var(--text)}
 
 #app{height:100%;container-type:size;font-size:1.18rem;line-height:1.3;position:relative}
@@ -16,7 +16,7 @@ body{margin:0}
 #app :focus-visible{outline:3px solid var(--text);outline-offset:3px}
 h1:focus,h2:focus{outline:0!important}
 .seite{height:100%;display:flex;flex-direction:column}
-.rolle{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 24px}
+.rolle{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 var(--rand) 24px}
 .uhr{height:env(safe-area-inset-top,0);flex:none}
 .leiste{display:flex;justify-content:space-between;align-items:center;flex:none;min-height:56px;padding:0 8px}
 .leiste button{min-height:56px;padding:0 12px;font-weight:600;display:flex;align-items:center;gap:4px}
@@ -27,7 +27,7 @@ h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 .leise{color:var(--leise)}
 .fuss{flex:none;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0));background:var(--bg)}
 #app .haupt{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:68px;border-radius:34px;padding:10px 24px;background:var(--knopf);color:var(--aufknopf);font-weight:600;font-size:1.26rem;line-height:1.15}
-#app .haupt:active,.kachel:active,.box:active,.packung:active{opacity:.75}
+#app .haupt:active,.kachel:active,.fach:active,.zeigen:active,.box:active,.packung:active{opacity:.75}
 #app .neben{display:grid;place-items:center;text-align:center;width:100%;min-height:60px;font-weight:600}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
@@ -36,10 +36,25 @@ h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 #app .suchfeld{display:flex;align-items:center;width:100%;min-height:52px;border-radius:14px;background:var(--feld);padding:6px 16px;color:var(--leise)}
 #app input.suchfeld{color:var(--text);outline-offset:0}
 .suchfeld::placeholder{color:var(--leise);opacity:1}
-.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 26px}
-#app .kachel{background:var(--feld);border-radius:18px;padding:14px 16px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
-.kachel strong{font-weight:600;font-size:1.24rem}
-#app .kachel.alt{background:#000;color:#fff}.dunkel #app .kachel.alt{background:#fff;color:#000}
+.lage{display:flex;align-items:center;gap:14px}.lage .kopf{flex:1;font-size:1.85rem}
+#app .zeigen{flex:none;min-height:56px;padding:6px 20px;border-radius:28px;background:var(--knopf);color:var(--aufknopf);font-weight:600}
+.dazu{margin:-8px 0 14px}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+#app .kachel{background:var(--feld);border-radius:18px;padding:10px 14px;min-height:64px;display:grid;place-items:center;text-align:center;font-weight:600}
+
+/* Regal: Jedes Fach zeichnet sein Stück Brett, zusammen wirkt es wie ein durchgehendes Bord */
+.regal{display:grid;grid-template-columns:1fr 1fr;margin:14px calc(-1*var(--rand)) 0;overflow:hidden}
+.regal.drei{grid-template-columns:repeat(3,1fr)}
+#app .fach{display:flex;flex-direction:column;position:relative}
+.kiste{display:block;overflow:visible;fill:currentColor;stroke:none}.kiste .bf{fill:var(--f)}.kiste .bs{fill:var(--s)}
+.fach .kiste{width:calc(100% - 44px);margin:18px auto 0;max-width:190px;position:relative;z-index:1}.drei .kiste{width:calc(100% - 24px)}
+.brett{flex:1;display:block;margin-right:-1px;position:relative;background:var(--brett);border-top:6px solid var(--kante);padding:8px 8px 12px 22px;line-height:1.2;font-size:1.06rem}
+.drei .brett{padding:8px 4px 12px 10px;font-size:1rem}.drei .brett .altband{padding:3px 6px;letter-spacing:-.02em}
+.fach:last-child .brett::after{content:"";position:absolute;left:100%;top:-6px;bottom:0;width:100vw;background:var(--brett);border-top:6px solid var(--kante)}
+.brett strong{display:block;font-weight:600;hyphens:auto;overflow-wrap:break-word}.brett span{display:block}
+.brett .altband{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.altband{background:var(--knopf);color:var(--aufknopf);font-weight:600}
+.pack{display:block;overflow:visible;fill:currentColor;stroke:none;flex:none}
 #app .box{display:flex;align-items:center;gap:16px;width:100%;padding:12px 0;border-bottom:1px solid var(--linie)}
 #app .box:first-of-type{border-top:1px solid var(--linie)}
 .nr{background:var(--f);color:var(--s);display:grid;place-items:center;flex:none;font-weight:700;letter-spacing:-.03em;line-height:1;width:1.62em;height:1.62em;border-radius:.4em;font-size:2.3rem}
@@ -51,16 +66,16 @@ h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 #app .box.eng{padding:9px 0}.eng .nr{font-size:1.9rem}
 
 /* Listen */
-.boxkopf{background:var(--f);color:var(--s);flex:none}
-.boxkopf>div:last-child{display:flex;align-items:center;gap:18px;padding:0 20px 18px}
-.boxkopf b{font-size:5.4rem;line-height:.86;letter-spacing:-.05em;font-weight:700}
-.boxkopf h1{font-size:1.6rem}.boxkopf p{font-weight:600}
-#app .boxkopf :focus-visible{outline-color:var(--s)}
+.boxkopf{display:flex;align-items:center;gap:18px;padding:4px 0 6px}.boxkopf .kiste{width:112px;flex:none}.boxkopf h1{font-size:1.6rem}
 .wahl{display:flex;background:var(--feld);border-radius:14px;padding:4px;margin:14px 0 4px}
 #app .wahl button{flex:1 1 auto;min-height:52px;border-radius:11px;text-align:center;font-weight:600;padding:4px 6px}
 #app .wahl [aria-pressed=true]{background:var(--knopf);color:var(--aufknopf)}
 .gruppe{padding:22px 0 8px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--linie)}
 .gruppe.alt h2{background:var(--knopf);color:var(--aufknopf);padding:6px 14px;border-radius:10px}
+.foto{width:62px;height:62px;flex:none;display:grid;place-items:center}.foto .pack{max-width:62px;max-height:62px;width:auto;height:auto}
+/* Abgelaufenes: grau hinterlegt und schwarz-weiß gezeichnet */
+#app .packung.vorbei{background:var(--grau);margin:0 calc(-1*var(--rand));padding-left:var(--rand);padding-right:var(--rand);width:calc(100% + 2*var(--rand))}
+.schau{height:min(24cqh,190px);display:flex;align-items:flex-end;margin:4px 0 20px}.schau .pack{height:100%;width:auto;max-width:100%}
 #app .packung{display:flex;align-items:center;gap:14px;width:100%;padding:13px 0;border-bottom:1px solid var(--linie)}
 .packung>span{flex:1}.packung .bald{font-weight:600}.packung .zwei{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin-top:2px}
 .antwort{padding:18px 0 0;font-weight:600;font-size:1.24rem}
@@ -104,17 +119,18 @@ h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 .antworten{display:grid;gap:10px;margin:14px 0 4px}
 #app .antworten button{min-height:64px;border-radius:32px;background:#fff;color:#000;font-weight:600;font-size:1.26rem;text-align:center;padding:8px 20px}
 #app .scan .neben{color:#fff}
-.probe{position:absolute;left:50%;top:50%;width:66%;transform:translate(-50%,-50%) rotate(-2deg);background:#fff;color:#000;padding:20px 18px 14px;border-bottom:26px solid #7a8087;line-height:1.2;transition:opacity .25s}
-.probe strong{display:block;font-size:26px;letter-spacing:-.01em}.probe small{display:block;font-size:15px;margin-top:30px}
+.probe{position:absolute;left:50%;top:50%;width:64%;height:62%;transform:translate(-50%,-50%) rotate(-2deg)}.probe .pack{width:100%;height:100%;filter:drop-shadow(0 12px 14px rgb(0 0 0/.4))}
 
-/* Ergebnis: die Antwort füllt den Bildschirm */
-.erg{background:var(--f);color:var(--s);overflow-y:auto}
-.erg>h1{padding:26px 26px 0;font-size:2.15rem}
-.ziffer{flex:1 0 auto;min-height:24cqh;display:flex;align-items:center;padding:0 20px;font-weight:700;letter-spacing:-.06em;line-height:.74;font-size:min(46cqh,100cqw);animation:auf .45s cubic-bezier(.2,.9,.25,1)}
-.ziffer.lang{font-size:22cqh}
-@keyframes auf{from{transform:translateY(40px) scale(.86);opacity:0}}
-@media (prefers-reduced-motion:reduce){.ziffer{animation:none}*{transition:none!important}}
-.erg>p{padding:0 26px 18px;font-weight:600;font-size:1.5rem;line-height:1.12}
+/* Ergebnis: Die Packung fällt in ihre Box */
+.erg{overflow-y:auto;overflow-x:hidden}
+.erg>h1{padding:22px 24px 0;font-size:2.35rem}
+.erg>p{padding:2px 24px 0;font-size:1.32rem;line-height:1.2}
+.buehne{flex:1 0 auto;min-height:max(30cqh,190px);position:relative;margin:10px 0 14px}
+.gbox{position:absolute;left:50%;bottom:0;height:min(100%,330px);aspect-ratio:160/148;transform:translateX(-50%)}
+.koerper{position:absolute;inset:0;transform-origin:50% 100%}.koerper>.kiste{position:absolute;inset:0;width:100%;height:100%}
+.rein{position:absolute;left:0;right:0;bottom:46%;display:flex;justify-content:center;align-items:flex-end}
+.rein .pack{height:56%;width:auto}.rein.schachtel .pack{height:40%}.rein{height:100%}
+.rein.allein{bottom:0;top:0;align-items:center}.rein.allein .pack{height:min(100%,240px)}
 .blatt{background:var(--blatt);color:var(--text);border-radius:34px 34px 0 0;padding:22px 24px calc(10px + env(safe-area-inset-bottom,0));flex:none}
 .blatt h2{font-size:1.5rem}.blatt .haupt{margin:16px 0 4px}
 .blatt .bis{font-weight:600}.blatt .altband{display:inline-block;background:var(--knopf);color:var(--aufknopf);font-weight:700;padding:5px 12px;border-radius:10px;margin-bottom:10px}
@@ -132,11 +148,11 @@ h2{font-size:1.32rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
   .kacheln,.paar{grid-template-columns:1fr}.kacheln{gap:10px}
   .nr{font-size:1.7rem}.nr.klein{font-size:1.15rem}
   .wahl{flex-direction:column}
-  .boxkopf b{font-size:3.4rem}.boxkopf h1{font-size:1.25rem}
+  .boxkopf h1{font-size:1.25rem}
   h1{font-size:1.6rem}.erg>h1{font-size:1.7rem;padding-top:12px}.erg>p{font-size:1.2rem;padding-bottom:10px}
-  .ziffer{font-size:26cqh;min-height:21cqh}
+  .regal.drei{grid-template-columns:1fr 1fr}.buehne{min-height:max(24cqh,150px)}.boxkopf .kiste{width:84px}.lage{flex-wrap:wrap}.lage .kopf{flex:1 1 100%;padding-bottom:0}.lage{margin-bottom:14px}.dazu,.nr+.foto{display:none}.lage .kopf{font-size:1.6rem}
   .zahl output{font-size:3.6rem}
-  .fuss,.rolle{padding-left:16px;padding-right:16px}
+  .fuss,.rolle{--rand:16px;padding-left:16px;padding-right:16px}
   .blatt{padding-left:18px;padding-right:18px}
   .packung .nr.klein{align-self:flex-start}
 }
@@ -166,13 +182,17 @@ body.nurbild{padding:12px!important;display:block!important;min-height:0!importa
 @container (max-width:11rem){
   .leiste{font-size:27px}h1,.erg>h1,.boxkopf h1{font-size:42px}h2,.blatt h2{font-size:40px}.erg>p,.frist{font-size:38px}.scanfuss>p:not(.kleiner){font-size:36px}
   .box strong,.packung strong,.kachel strong,#app .haupt,.antwort,#app .antworten button{font-size:42px}.funde,.probe{font-size:32px}
-  .ziffer{font-size:22cqh;min-height:18cqh}.bild{min-height:120px}
+  .bild{min-height:120px}
 }
 #app{overflow-wrap:anywhere;hyphens:auto}
-#app button,.nr,.zahl,.boxkopf b{overflow-wrap:normal}#app .box,#app .packung,#app .schalter,#app .kachel,#app .haupt,#app .neben{overflow-wrap:anywhere}
+#app button,.nr,.zahl,.boxkopf b{overflow-wrap:normal}#app .box,#app .packung,#app .fach,.brett strong,.brett span,#app .schalter,#app .kachel,#app .haupt,#app .neben{overflow-wrap:anywhere}
 /* Sehr große Schrift: Die Ziffer steht ohnehin im Satz darüber, Platz bekommt der Knopf */
-@container (max-width:13.5rem){.ziffer{font-size:13cqh;min-height:0;padding-top:6px;padding-bottom:8px}.erg>p{padding-bottom:6px}.blatt{padding-top:14px}.blatt h2{font-size:1.25rem}.blatt .haupt{margin-top:10px}#app .erg .neben{min-height:52px}.boxkopf b{letter-spacing:0}.schalter,.vorschaubox{align-items:flex-start!important;padding:10px 0!important}}
+@container (max-width:13.5rem){.regal,.regal.drei{grid-template-columns:1fr;background:var(--brett)}#app .fach{flex-direction:row;align-items:center;gap:12px;padding:12px 16px;border-top:3px solid var(--kante)}.fach .kiste,.drei .kiste{width:96px;margin:0;flex:none}.brett,.drei .brett{background:none;border:0;padding:0}.fach:last-child .brett::after{content:none}.foto{display:none}.buehne{min-height:max(19cqh,120px)}.schau{height:110px}.erg>p{padding-bottom:6px}.blatt{padding-top:14px}.blatt h2{font-size:1.25rem}.blatt .haupt{margin-top:10px}#app .erg .neben{min-height:52px}.boxkopf b{letter-spacing:0}.schalter,.vorschaubox{align-items:flex-start!important;padding:10px 0!important}}
 @container (max-width:11rem){.altband,.vorschaubox,#app .schalter,.schleier li,.scanfuss .kleiner,.blatt .bis{font-size:36px}.vorschaubox .nr{font-size:40px}.gruppe{flex-wrap:wrap}}
 #geraet.dunkel .nr.f7{box-shadow:inset 0 0 0 1.5px #8d6a4f}@media (prefers-color-scheme:dark){#geraet:not(.hell) .nr.f7{box-shadow:inset 0 0 0 1.5px #8d6a4f}}
 
 .hinweis{margin-top:20px}#vorschau p{margin:0 0 18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#geraet.dunkel .kiste.f7 .rand{stroke:#8d6a4f;stroke-width:1.5}@media (prefers-color-scheme:dark){#geraet:not(.hell) .kiste.f7 .rand{stroke:#8d6a4f;stroke-width:1.5}}
+.packung>span{max-width:100%}.packung strong{overflow-wrap:anywhere}
+.kiste.zu .drin{transform-origin:80px 66px;transform:scale(1,.5)}   /* unter dem Deckel ducken sich die Packungen */
