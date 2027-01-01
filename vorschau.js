@@ -3,10 +3,10 @@
   const echt = !window.NUR_VORSCHAU && (/[?&]echt/.test(location.search) || (location.protocol === 'https:' && matchMedia('(pointer: coarse)').matches));
   if (echt) {
     Daten.laden();
-    App.hinweis = 'Testfassung 10, nur zum Ausprobieren. Bilder und Liste bleiben auf diesem iPhone.';
+    App.hinweis = 'Testfassung 10.1, nur zum Ausprobieren. Bilder und Liste bleiben auf diesem iPhone.';
     App.kamera = melden => {
       let k = null, wo = null;   // wo: Ort des Livebilds, solange die Kamera laufen soll
-      const holen = import('./kamera.js?v=10').then(m => { k = new m.Kamera(melden); if (wo) k.an(...wo); }, () => melden({ phase: 'fehler', hinweis: 'Die Kamera lässt sich hier nicht starten.' }));
+      const holen = import('./kamera.js?v=10.1').then(m => { k = new m.Kamera(melden); if (wo) k.an(...wo); }, () => melden({ phase: 'fehler', hinweis: 'Die Kamera lässt sich hier nicht starten.' }));
       return { echt: true, holen, an(...a) { wo = a; k?.an(...a); }, aus() { wo = null; k?.aus(); }, pause() { wo = null; k?.pause(); }, licht: () => k?.licht(), waehle: d => k?.waehle(d), keins: () => k?.keins(), weiter: () => k?.weiter(), wieder: () => k?.wieder() };
     };
     App.los(); return;
@@ -39,14 +39,14 @@
   };
 
   const g = document.getElementById('geraet'), v = document.getElementById('vorschau'); document.body.classList.add('vorschau'); v.hidden = false; g.classList.add('hell');
-  const neu = (n = 3) => { Daten.beispiel(n); App.los(); }, mit = (f, n) => () => { neu(n); f(); }, T = App.tu, szene = a => mit(() => { art = a; T.scannen(); });
+  const neu = (n = 3) => { Daten.beispiel(n); App.los(); }, mit = (f, n) => () => { neu(n); f(); }, T = App.tu, szene = (a, ohneKnopf = false) => mit(() => { art = a; i = FEST[a] + 1 || 0; Daten.stand.ohneKnopf = ohneKnopf; T.scannen(); });
   const TEILE = {
     'Ansehen': { 'Start': () => neu(), 'Box 1': mit(() => T.box('1')), 'Haltbarkeit': mit(() => T.liste('datum')), 'Artikelliste': mit(() => T.liste('box')), 'Eine Packung': mit(() => T.packung('b1')), 'Liste teilen': mit(() => { T.liste('box'); T.teilenblatt(); }) },
-    'Scannen': { 'Alles klar': szene('ergebnis'), 'Datum unsicher': szene('unsicher'), 'Abgelaufen': szene('alt'), 'Box unklar': szene('box'), 'Nicht lesbar': szene('hilfe'), 'Kamera nicht erlaubt': szene('verboten') },
+    'Scannen': { 'Alles klar': szene('ergebnis'), 'Automatisch weiter': szene('ergebnis', true), 'Datum unsicher': szene('unsicher'), 'Abgelaufen': szene('alt'), 'Box unklar': szene('box'), 'Nicht lesbar': szene('hilfe'), 'Kamera nicht erlaubt': szene('verboten') },
     'Boxen': { 'Erster Start': () => { Daten.leer(); App.los(); }, 'Noch nichts drin': () => { Daten.leer(); App.los(); T.einrichtenfertig(); }, 'Acht Boxen': () => neu(8), 'Umräumen': mit(() => { T.einrichten(); T.mehr(); T.einrichtenfertig(); }) },
   };
   const knopf = (t, f) => { const k = document.createElement('button'); k.textContent = t; k.onclick = f; return k; }, titel = t => { const h = document.createElement('h3'); h.textContent = t; return h; };
-  const oben = document.createElement('p'); oben.textContent = 'Fassung 10. Vorschau mit erfundenen Packungen. Auf dem iPhone geöffnet, arbeitet hier die echte Kamera.'; v.append(oben);
+  const oben = document.createElement('p'); oben.textContent = 'Fassung 10.1. Vorschau mit erfundenen Packungen. Auf dem iPhone geöffnet, arbeitet hier die echte Kamera.'; v.append(oben);
   for (const [t, l] of Object.entries(TEILE)) v.append(titel(t), ...Object.entries(l).map(([n, f]) => knopf(n, f)));
   const groesse = [['Normal', 17], ['Groß', 23], ['Sehr groß', 33], ['Größte Stufe', 53]].map(([n, p]) => { const k = knopf(n, () => { document.documentElement.style.font = `${p}px sans-serif`; groesse.forEach(x => x.setAttribute('aria-pressed', x === k)); }); return k; }); groesse[0].setAttribute('aria-pressed', true);
   const um = (n, k) => { const b = knopf(n, () => { b.setAttribute('aria-pressed', g.classList.toggle(k)); }); b.setAttribute('aria-pressed', false); return b; };

@@ -8,8 +8,10 @@ const App = (() => {
   const nr = (b, k = '') => `<b class="nr ${k} f${b?.nr ?? 'x'}">${b?.nr ?? '?'}</b>`;
   const hinweis = () => App.hinweis ? `<p class="leise hinweis">${esc(App.hinweis)}</p>` : '';
   const zurueck = t => `<div class="leiste"><button data-tu="zurueck">${ZUR}${t}</button>`;
-  let weg = [{ s: 'start' }], blatt = null, meldung = null, scan = null, entwurf = null, quelle = null, flug = null, offen = null;   // flug: Packung soll gleich in die Box fallen; offen: Deckel waren beim letzten Start offen
-  const hier = () => weg.at(-1);
+  let weg = [{ s: 'start' }], blatt = null, meldung = null, scan = null, entwurf = null, quelle = null, flug = null, offen = null, zuletzt = null, doppelt = false, uhr = 0, pausiert = false;   // zuletzt: vorige Packung dieser Runde (mit id, wenn aufgenommen); doppelt: gleiche Packung noch einmal erkannt; uhr: automatisch weiter; flug: Packung soll gleich in die Box fallen; offen: Deckel waren beim letzten Start offen
+  const hier = () => weg.at(-1), ZEIT = 3000;   // Millisekunden: so lange steht das Ergebnis ohne Knopf
+  /** Ohne Knopf weiter? Nur wenn alles klar ist. Abgelaufenes, Tiermittel und Rückfragen warten immer. */
+  const vonselbst = () => !!D.stand.ohneKnopf && hier().s === 'ergebnis' && !doppelt && !entwurf.tier && !!D.boxVon(entwurf) && !D.abgelaufen(entwurf);
 
   /* ---------- Bildschirme ---------- */
   const seiten = {
@@ -76,12 +78,15 @@ const App = (() => {
     const eintippen = '<button class="neben" data-tu="eintippen">Lieber eintippen</button>';
     if (z.phase === 'verboten') return `<p>Die Kamera ist nicht erlaubt.</p><p class="kleiner">Du kannst sie in den Einstellungen deines iPhones unter Safari, Kamera erlauben. Oder du tippst alles ein.</p><div class="antworten"><button data-tu="eintippen">Packung eintippen</button></div>`;
     if (z.phase === 'fehler') return `<p>${esc(z.hinweis)}</p><div class="antworten"><button data-tu="eintippen">Packung eintippen</button></div>`;
-    if (z.phase === 'laden') return '<p>Einen Moment, die Kamera startet.</p>' + eintippen;
-    if (z.phase === 'weglegen') return '<p>Gemerkt. Jetzt die nächste Packung zeigen.</p>';
+    const wahl = `<button class="schalter" role="switch" aria-checked="${!!D.stand.ohneKnopf}" data-tu="ohneknopf">Automatisch weiter<i></i></button>`;
+    if (z.phase === 'laden') return `<p>Einen Moment, die Kamera startet.</p>${eintippen}${wahl}`;
+    const p = D.stand.ohneKnopf && zuletzt?.id ? D.stand.packungen.find(x => x.id === zuletzt.id) : null, davor = p ? `<div class="davor">${nr(D.boxVon(p), 'klein')}<span>${esc(p.name)}</span><button data-tu="davoraendern">Ändern</button></div>` : '';
+    if (z.phase === 'weglegen') return `<p>${z.lange ? 'Nimm die letzte Packung kurz aus dem Bild.' : 'Gemerkt. Jetzt die nächste Packung zeigen.'}</p>${davor}${eintippen}${wahl}`;
     if (z.phase === 'datum' && z.daten.length === 1) return `<p>Steht dort ${D.monat(z.daten[0])}?</p><div class="antworten"><button data-tu="datum" data-w="${z.daten[0]}">Ja, stimmt</button><button data-tu="keins">Nein</button></div>`;
     if (z.phase === 'datum') return `<p>Ich bin nicht sicher. Welches Datum steht drauf?</p><div class="antworten">${z.daten.map(d => `<button data-tu="datum" data-w="${d}">${D.monat(d)}</button>`).join('')}</div><button class="neben" data-tu="keins">Keins davon</button>`;
     if (z.phase === 'hilfe') return `<p>${z.name ? 'Das Datum kann ich nicht lesen.' : 'Das kann ich nicht lesen.'}</p>${z.name || z.datum != null ? funde : ''}<div class="antworten"><button data-tu="eintippen">${z.name ? 'Datum eintippen' : 'Eintippen'}</button></div><button class="neben" data-tu="weitersuchen">Weiter versuchen</button>`;
-    return `<p>${z.name && z.datum == null ? 'Jetzt die Seite mit dem Datum zeigen' : z.datum != null && !z.name ? 'Jetzt die Vorderseite zeigen' : 'Packung in den Rahmen halten'}</p>${funde}${eintippen}`;
+    const nichts = !z.name && z.datum == null;
+    return `<p>${nichts ? (davor ? 'Jetzt die nächste Packung zeigen' : 'Packung in den Rahmen halten') : z.datum == null ? 'Jetzt die Seite mit dem Datum zeigen' : !z.name ? 'Jetzt die Vorderseite zeigen' : 'Packung in den Rahmen halten'}</p>${nichts && davor || funde}${eintippen}${wahl}`;
   }
   const scanseite = () => `<div class="scan seite"><div class="uhr"></div><div class="leiste"><button data-tu="zurueck">Fertig</button><button data-tu="licht" ${scan.licht == null ? 'hidden' : ''}>${scan.licht ? 'Licht aus' : 'Licht an'}</button></div>
       <h1 class="sr" tabindex="-1" hidden>Packung scannen</h1><div class="bild"><video id="video" playsinline muted autoplay></video><div id="probe"></div><div id="rahmen"></div></div><div class="scanfuss" aria-live="polite">${scanfuss()}</div></div>`;
@@ -91,19 +96,21 @@ const App = (() => {
     const neu = scanfuss(); if (neu !== vorher) $('.scanfuss').innerHTML = neu;
     if ('licht' in z) { const k = $('[data-tu=licht]'); k.hidden = scan.licht == null; k.textContent = scan.licht ? 'Licht aus' : 'Licht an'; }
   }
-  function gefunden(p) { entwurf = { box: null, ...p }; flug = { von: $('#rahmen')?.getBoundingClientRect() ?? null }; hier().s = 'ergebnis'; quelle?.pause(); zeige(); }
+  const gleich = (a, b) => a.datum === b.datum && (a.pzn && b.pzn ? a.pzn === b.pzn : D.einfach(a.name).split(' ')[0] === D.einfach(b.name).split(' ')[0]);
+  function gefunden(p) { entwurf = { box: null, ...p }; doppelt = !!zuletzt && gleich(zuletzt, p); flug = { von: $('#rahmen')?.getBoundingClientRect() ?? null }; hier().s = 'ergebnis'; quelle?.pause(); zeige(); }
 
   /* ---------- Ergebnis ---------- */
   function ergebnis() {
     const p = entwurf, b = D.boxVon(p), alt = D.abgelaufen(p);
     const daten = `<h2>${esc(p.name)}</h2>${p.menge ? `<p>${esc(p.menge)}</p>` : ''}<p class="bis">${alt ? 'war haltbar' : 'haltbar'} bis ${D.monat(p.datum)}</p>`;
+    if (doppelt) return `<div class="seite erg"><div class="uhr"></div><h1 tabindex="-1">Noch so eine?</h1><p>Die Packung davor war genauso.</p><div class="buehne"><div class="rein allein">${Z.pack(p)}</div></div><div class="blatt">${daten}<button class="haupt" data-tu="nocheine">Ja, noch eine</button><button class="neben" data-tu="dieselbe">Nein, es ist dieselbe</button></div></div>`;
     if (p.tier) return `<div class="seite erg"><div class="uhr"></div><h1 tabindex="-1">Kommt in keine Box</h1><p>Für Tiere. Bitte getrennt von euren Mitteln aufbewahren.</p><div class="buehne"><div class="rein allein">${Z.pack(p)}</div></div><div class="blatt">${daten}<button class="haupt" data-tu="naechste" data-w="weg">Nächste Packung</button><div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig" data-w="weg">Fertig</button></div></div></div>`;
     if (!b) return `<div class="seite"><div class="uhr"></div><div class="rolle"><h1 class="kopf" tabindex="-1">In welche Box?</h1><p>Hier bin ich nicht sicher.</p><br>${daten}<br>${D.boxen().map(x => `<button class="box" data-tu="boxwahl" data-w="${x.nr}">${nr(x)}<span><strong>${esc(x.name)}</strong></span></button>`).join('')}</div><div class="fuss"><button class="neben" data-tu="fertig" data-w="weg">Nicht aufnehmen</button></div></div>`;
     const drin = D.stand.packungen.filter(x => D.boxVon(x)?.nr === b.nr);
     return `<div class="seite erg"><div class="uhr"></div><h1 tabindex="-1">Kommt in Box ${b.nr}</h1><p>${esc(b.name)}</p><div class="buehne"><div class="gbox"><div class="koerper">${Z.hinten(b.nr, drin)}<div class="rein ${Z.form(p)}">${Z.pack(p)}</div>${Z.vorne(b.nr)}</div></div></div>
       <div class="blatt">${alt ? '<span class="altband">Abgelaufen</span>' : ''}${daten}${alt
         ? '<button class="haupt" data-tu="naechste">Einsortieren</button><div class="paar"><button class="neben" data-tu="naechste" data-w="weg">Kommt weg</button><button class="neben" data-tu="aendernneu">Ändern</button></div>'
-        : '<button class="haupt" data-tu="naechste">Nächste Packung</button><div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig">Fertig</button></div>'}</div></div>`;
+        : `${vonselbst() ? '<div class="weiter"><p>Gleich geht es weiter</p><i><b></b></i></div>' : '<button class="haupt" data-tu="naechste">Nächste Packung</button>'}<div class="paar"><button class="neben" data-tu="aendernneu">Ändern</button><button class="neben" data-tu="fertig">Fertig</button></div>`}</div></div>`;
   }
 
   /* ---------- Blätter von unten ---------- */
@@ -115,22 +122,23 @@ const App = (() => {
 
   /* ---------- Zeigen und Bewegen ---------- */
   function zeige(ziel = 0) {
-    const o = hier(), voll = ['scannen', 'ergebnis'].includes(o.s), h = seiten[o.s](o);
+    clearTimeout(uhr); const o = hier(), voll = ['scannen', 'ergebnis'].includes(o.s), h = seiten[o.s](o);
     app.innerHTML = (voll ? h : `<div class="seite">${h}</div>`) + schleier();
     if (!voll || o.s === 'ergebnis') { const r = $('.rolle'); if (r) r.scrollTop = ziel; }
     if (o.s === 'ergebnis' && flug) Bewegen.hinein($('.buehne') ?? app, flug.von); flug = null;
+    if (vonselbst()) { uhr = setTimeout(() => tu.naechste(), ZEIT); Bewegen.los($('.weiter b'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: ZEIT, easing: 'linear' }); }
     if (o.s === 'start' && !blatt && D.stand.packungen.length) { const zu = !D.stand.packungen.some(D.abgelaufen); if (zu && offen) Bewegen.deckelzu($('.regal')); offen = !zu; }
     (blatt ? $('.schleier h2') : $('h1'))?.setAttribute('tabindex', '-1'); (blatt ? $('.schleier h2') : $('h1'))?.focus({ preventScroll: true });
   }
   const geh = (s, o = {}) => { hier().hoehe = $('.rolle')?.scrollTop ?? 0; weg.push({ s, ...o }); zeige(); };
-  const heim = () => { quelle?.aus(); quelle = null; weg = [{ s: 'start' }]; zeige(); };
+  const heim = () => { quelle?.aus(); quelle = null; zuletzt = null; doppelt = false; weg = [{ s: 'start' }]; zeige(); };
   const nurBild = () => { const r = $('.rolle')?.scrollTop ?? 0; zeige(r); };
   function starteScan() {
-    scan = { phase: 'laden', name: null, datum: null, daten: [], licht: null }; if (hier().s === 'scannen') zeige(); else geh('scannen');
+    scan = { phase: quelle ? 'weglegen' : 'laden', name: null, datum: null, daten: [], licht: null }; if (hier().s === 'scannen') zeige(); else geh('scannen');
     quelle ??= App.kamera(scanstand); Bewegen.wecken();
     quelle.an($('#video'), $('#rahmen'), $('#probe'));
   }
-  const aufnehmen = () => { const { fehler, monat, jahr, ...p } = entwurf; D.neu(p); };
+  const aufnehmen = () => { const { fehler, monat, jahr, ...p } = entwurf; zuletzt = D.neu(p); };
   const lies = () => { const e = entwurf; e.name = $('#ename').value.trim(); e.menge = $('#emenge').value.trim(); const m = $('#emonat').value, j = $('#ejahr').value; e.monat = m === '' ? null : +m; e.jahr = j === '' ? null : +j; };
   const formular = p => { entwurf = { name: '', menge: '', thema: null, box: null, ...p, monat: p.datum == null ? null : p.datum % 12, jahr: p.datum == null ? null : Math.floor(p.datum / 12) }; };
 
@@ -155,11 +163,14 @@ const App = (() => {
       if (!e.fehler && !D.boxVon(e) && !e.tier) { const r = Sortieren.sortiere({ name: `${e.name} ${e.menge}`, texte: [] }); if (r.tier) e.tier = true; else if (r.thema) Object.assign(e, { thema: r.thema, kind: !!r.kind, zweck: r.zweck ?? null }); if (!D.boxVon(e) && !e.tier) e.fehler = 'Bitte wähle eine Box.'; }
       if (e.fehler) { nurBild(); const r = $('.rolle'); r.scrollTop = r.scrollHeight; return; }
       const { fehler, monat, jahr, ...p } = e; p.datum = monat == null ? null : jahr * 12 + monat; weg.pop();
-      if (p.id) { D.aendern(p.id, p); return zeige(); }
+      if (p.id) { D.aendern(p.id, p); return hier().s === 'scannen' ? starteScan() : zeige(); }
       entwurf = p; hier().s = 'ergebnis'; flug = { von: null }; zeige();   // eingetippt oder berichtigt: die Box zeigen wie nach dem Scannen
     },
     boxwahl(w) { entwurf.box = w; flug = { von: null }; zeige(); },
-    naechste(w) { if (w !== 'weg') aufnehmen(); hier().s = 'scannen'; starteScan(); },
+    naechste(w) { if (w !== 'weg') aufnehmen(); else zuletzt = { ...entwurf, id: null }; hier().s = 'scannen'; starteScan(); },
+    nocheine() { doppelt = false; flug = { von: null }; zeige(); }, dieselbe() { doppelt = false; hier().s = 'scannen'; starteScan(); },
+    ohneknopf() { D.stand.ohneKnopf = !D.stand.ohneKnopf; D.sichern(); $('.scanfuss').innerHTML = scanfuss(); $('[data-tu=ohneknopf]').focus({ preventScroll: true }); },
+    davoraendern() { quelle?.pause(); formular(D.stand.packungen.find(p => p.id === zuletzt.id)); geh('bearbeiten'); },
     fertig(w) { if (w !== 'weg') aufnehmen(); heim(); },
     entfernen() { Bewegen.wecken(); const p = D.stand.packungen.find(x => x.id === hier().id), zurueckholen = D.weg(p.id); meldung = { text: `${p.name} ist raus.`, zurueckholen }; weg.pop(); zeige(hier().hoehe); },
     rueckgaengig() { meldung.zurueckholen(); meldung = null; nurBild(); },
@@ -169,8 +180,12 @@ const App = (() => {
   app.addEventListener('click', e => { if (e.target.classList.contains('schleier') && blatt?.art === 'teilen') return tu.blattzu(); const k = e.target.closest('[data-tu]'); if (k && !k.disabled) tu[k.dataset.tu](k.dataset.w); });
   app.addEventListener('input', e => { if (e.target.type !== 'search') return; const o = hier(); o.suche = e.target.value; const g = D.gruppen({ nach: o.nach, suche: o.suche }); $('#treffer').innerHTML = treffer(o, g, g.reduce((s, x) => s + x.l.length, 0)); });
   app.addEventListener('keydown', e => { if (e.key === 'Escape' && blatt) tu.blattzu(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && hier().s === 'scannen') quelle?.wieder?.(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (vonselbst()) { clearTimeout(uhr); aufnehmen(); hier().s = 'scannen'; pausiert = true; } return; }   // iPhone gesperrt, während es von selbst weitergeht: Packung nicht verlieren
+    if (pausiert) { pausiert = false; return starteScan(); }
+    if (hier().s === 'scannen') quelle?.wieder?.();
+  });
 
-  const los = () => { if (!D.stand.fertig) { const { anzahl, kinder, arzt } = D.stand; entwurf = { anzahl, kinder, arzt }; weg = [{ s: 'einrichten' }]; } else weg = [{ s: 'start' }]; blatt = meldung = offen = null; quelle?.aus(); quelle = null; zeige(); };
+  const los = () => { if (!D.stand.fertig) { const { anzahl, kinder, arzt } = D.stand; entwurf = { anzahl, kinder, arzt }; weg = [{ s: 'einrichten' }]; } else weg = [{ s: 'start' }]; blatt = meldung = offen = zuletzt = null; doppelt = pausiert = false; quelle?.aus(); quelle = null; zeige(); };
   return { los, tu, zeige, scanstand, get stand() { return { weg, scan, entwurf, blatt }; }, kamera: null, hinweis: '' };
 })();

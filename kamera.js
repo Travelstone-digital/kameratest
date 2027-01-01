@@ -1,16 +1,16 @@
 // Echte Kamera. Liest Name, Datum und Angaben mit den geprüften Regeln aus Fassung 8 und meldet nur den Stand an die Oberfläche.
 // Kein Bild verlässt das Gerät: Die Texterkennung läuft im Hintergrund auf dem iPhone, Bilder werden nicht gespeichert.
-import { gedruckteDaten, DatumSammler, leseCode, ohneLangeNummern } from './regeln.js?v=10';
-import { NamenSammler } from './name.js?v=10';
-import { Wechsel } from './wechsel.js?v=10';
-import { AngabenSammler } from './angaben.js?v=10';
+import { gedruckteDaten, DatumSammler, leseCode, ohneLangeNummern } from './regeln.js?v=10.1';
+import { NamenSammler } from './name.js?v=10.1';
+import { Wechsel, worteAus } from './wechsel.js?v=10.1';
+import { AngabenSammler } from './angaben.js?v=10.1';
 
-const REIHE = [180, 90, 270, 0], HILFE_NACH = 25000, WEG_NACH = 1200;   // Millisekunden: ohne Ergebnis bis zur Hilfe, ohne Schrift im Bild bis „weggelegt“
+const REIHE = [180, 90, 270, 0], HILFE_NACH = 25000, WEG_NACH = 1200, LANGE = 4000;   // Millisekunden: ohne Ergebnis bis zur Hilfe, ohne Schrift im Bild bis „weggelegt“, vorige Packung noch im Bild bis zum Hinweis
 // Die Texterkennung lädt nur einmal, auch wenn die Kamera zwischendurch aus ist
 let leser = null, bereit = false, dran = null;
 function leserStarten() {
   if (leser) return;
-  leser = new Worker(new URL('./leser.js?v=10', import.meta.url), { type: 'module' });
+  leser = new Worker(new URL('./leser.js?v=10.1', import.meta.url), { type: 'module' });
   leser.onmessage = ({ data: e }) => { if (e.art === 'bereit') { bereit = true; dran?.leserBereit(); } else if (e.art === 'gelesen' || e.art === 'fehler') dran?.antwort(e); else aus(); };
   leser.onerror = () => aus();
   const aus = () => { leser?.terminate(); leser = null; bereit = false; dran?.kaputt(); };
@@ -22,7 +22,7 @@ export class Kamera {
 
   async an(video, rahmen) {
     this.#video = video; this.#rahmen = rahmen; dran = this; this.#laeuft = true;
-    this.#neu(this.#p && { schluessel: this.#p.schluessel, drehung: this.#p.drehung });
+    const v = this.#p; this.#neu(v && (v.wechsel.offen ? { schluessel: v.schluessel, drehung: v.drehung, worte: worteAus([...v.texte.keys()]) } : { ...v.wechsel.alt, drehung: v.drehung }));
     if (!navigator.mediaDevices?.getUserMedia) return this.#ende({ phase: 'fehler', hinweis: 'Dieser Browser gibt die Kamera nicht frei. Bitte öffne die Seite in Safari.' });
     leserStarten();
     try {
@@ -106,7 +106,7 @@ export class Kamera {
   #zeige() {
     const p = this.#p; if (!p || !this.#laeuft) return;
     if (!bereit) return this.#melden({ phase: 'laden', name: null, datum: null });
-    if (!p.wechsel.offen) return this.#melden({ phase: 'weglegen', name: null, datum: null });
+    if (!p.wechsel.offen) return this.#melden({ phase: 'weglegen', name: null, datum: null, lange: performance.now() - p.beginn > LANGE });
     const stand = p.daten.stand, sicher = p.gewaehlt != null || stand.art === 'sicher', datum = sicher ? p.gewaehlt ?? stand.daten[0] : null, name = this.#name();
     if (sicher && name) p.beides ??= p.bilder;        // ein paar Bilder mehr, damit Zusatz und Stärke dazukommen
     if (sicher && name && (p.namen.kennt ? p.namen.anzahl >= 4 || p.bilder - p.beides >= 3 : p.bilder - p.beides >= (p.namen.gestuetzt ? 9 : 24))) return this.#fertig(name, datum);
