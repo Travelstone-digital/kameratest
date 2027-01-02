@@ -11,27 +11,9 @@ const Bewegen = (() => {
   const klang = {
     erkannt: mach(() => ton(990, 990, 0, .09, .14)),
     plumps: mach(() => { ton(430, 190, 0, .16, .4, 'triangle'); ton(170, 80, 0, .2, .4); rausch(0, .08, .45, 1900); ton(560, 420, .1, .06, .07); }),
-    deckel: mach(() => { ton(520, 330, 0, .07, .2, 'triangle'); rausch(0, .04, .3, 2600); }),
-    geschafft: mach(() => [392, 494, 587, 784].forEach((f, i) => ton(f, f, .12 + i * .09, .34, .13, 'triangle'))),
   };
-  const STAUCH = [{ transform: 'none' }, { transform: 'scale(1.045,.93)', offset: .22 }, { transform: 'scale(.985,1.025)', offset: .52 }, { transform: 'scale(1.006,.994)', offset: .78 }, { transform: 'none' }];
-
-  /** Packung fällt in die Box. von: Ort im Kamerabild (Rechteck) oder null. */
-  function hinein(buehne, von) {
-    const box = buehne.querySelector('.gbox'), pack = buehne.querySelector('.rein .pack'); if (!pack) return;
-    if (!box) { los(pack, [{ transform: 'scale(.8)', opacity: 0 }, {}], { duration: 300 }); return; }
-    const zu = pack.getBoundingClientRect(), hoch = buehne.clientHeight * .42, s = von ? Math.min(3, von.width * .62 / zu.width) : 1.1;
-    const dx = von ? von.x + von.width / 2 - zu.x - zu.width / 2 : 0, dy = von ? von.y + von.height / 2 - zu.y - zu.height / 2 : -hoch * 1.6;
-    los(box, [{ transform: 'translate(-50%,60px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 260 });
-    los(pack, [{ transform: `translate(${dx}px,${dy}px) scale(${s})`, easing: 'ease-out' }, { transform: `translate(0,${-hoch}px) scale(1.12) rotate(-5deg)`, offset: .45, easing: 'cubic-bezier(.5,.05,.9,.6)' }, { transform: 'none' }], { duration: 620 });
-    klang.erkannt();
-    setTimeout(() => { if (!box.isConnected) return; klang.plumps(); los(box.querySelector('.koerper'), STAUCH, { duration: 460, easing: 'ease-out' }); box.querySelectorAll('.in').forEach((g, i) => los(g, [{ transform: 'none' }, { transform: `translateY(${-5 - i % 3 * 2}px)`, offset: .35 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' })); }, ruhig.matches ? 0 : 600);
-  }
-  /** Der seltene große Moment: nichts mehr abgelaufen, alle Deckel gehen zu. */
-  function deckelzu(regal) {
-    const d = [...regal.querySelectorAll('.deckel')], pause = 110;
-    d.forEach((x, i) => { los(x, [{ transform: 'translateY(-46px)', opacity: 0 }, { transform: 'translateY(-40px)', opacity: 1, offset: .35, easing: 'cubic-bezier(.5,.05,.9,.6)' }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 250 + i * pause }); los(x.closest('svg').querySelector('.drin'), [{ transform: 'none' }, { transform: 'scale(1,.5)' }], { duration: 120, delay: 490 + i * pause }); setTimeout(() => { if (!x.isConnected) return; klang.deckel(); los(x.closest('svg'), STAUCH, { duration: 380, easing: 'ease-out' }); }, ruhig.matches ? 0 : 620 + i * pause); });
-    setTimeout(() => regal.isConnected && klang.geschafft(), ruhig.matches ? 0 : 640 + d.length * pause);
-  }
-  return { los, wecken, klang, hinein, deckelzu };
+  klang.achtung = mach(() => { ton(300, 300, 0, .16, .3, 'triangle'); ton(225, 225, .2, .26, .3, 'triangle'); });
+  /** Packung fällt in die Box. Kurz, die Nummer steht von Anfang an da. */
+  function hinein(bild) { klang.erkannt(); los(bild?.querySelector('.packung'), [{ transform: 'translateY(-70px)' }, { transform: 'none' }], { duration: 420 }); setTimeout(() => { if (bild?.isConnected) klang.plumps(); }, ruhig.matches ? 0 : 200); }
+  return { los, wecken, klang, hinein };
 })();

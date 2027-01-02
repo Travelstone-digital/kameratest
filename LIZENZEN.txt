@@ -76,6 +76,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+==== Barlow (Schrift)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+SIL Open Font License 1.1, vollständiger Text in barlow-lizenz.txt
+
 ==== Apache License 2.0
 
                                  Apache License

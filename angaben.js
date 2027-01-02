@@ -1,6 +1,6 @@
 // Weitere Angaben für die Artikelliste, von der Packung selbst gelesen: Packungsgröße, Wirkstoff, Packungsnummer.
 // Welche Angaben auf jeder Arzneipackung stehen müssen, regelt § 10 Arzneimittelgesetz. Jede Angabe zählt erst, wenn sie in zwei Bildern gleich gelesen wurde.
-import { pznGueltig } from './regeln.js?v=10.1';
+import { pznGueltig } from './regeln.js?v=12';
 
 const STUECK = ['tabletten', 'filmtabletten', 'schmelztabletten', 'brausetabletten', 'lutschtabletten', 'kautabletten', 'retardtabletten', 'vaginaltabletten', 'dragees', 'kapseln', 'hartkapseln', 'weichkapseln', 'zapfchen', 'suppositorien',
   'pflaster', 'ampullen', 'beutel', 'sticks', 'pastillen', 'kaugummis', 'fertigspritzen', 'compretten', 'stuck', 'einzeldosen'];

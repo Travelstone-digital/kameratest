@@ -1,12 +1,13 @@
 // Artikelliste als PDF und Excel, ohne fremde Bibliothek. Beides entsteht auf dem Gerät.
 const Ausgabe = (() => {
-  const { monat, frist, abgelaufen, boxen, FARBEN } = Daten;
+  const { monat, frist, abgelaufen, orte, KALT } = Daten;
+  const nummer = b => !b ? '–' : b === KALT ? 'kühl' : b.nr;
   const heute = () => new Date().toLocaleDateString('de-DE');
   const teile = (box, titelAlle = 'Alle Packungen') => {
-    const l = (o, b) => Daten.gruppen(o).flatMap(g => g.l.map(p => ({ p, box: Daten.boxVon(p)?.nr ?? '–' }))), einzeln = b => ({ box: b, titel: b.name, l: l({ box: b.nr, nach: 'datum' }) });
-    if (box) return [einzeln(boxen().find(b => b.nr === box))];
+    const l = (o, b) => Daten.gruppen(o).flatMap(g => g.l.map(p => ({ p, box: nummer(Daten.boxVon(p)) }))), einzeln = b => ({ box: b, titel: b.name, l: l({ box: b.nr, nach: 'datum' }) });
+    if (box) return [einzeln(orte().find(b => b.nr === box))];
     const alle = l({ nach: 'box' }), alt = alle.filter(x => abgelaufen(x.p));
-    return [{ titel: titelAlle, l: alle, mitBox: true }, ...boxen().map(einzeln).filter(t => t.l.length), ...(alt.length ? [{ titel: 'Abgelaufen', l: alt, mitBox: true }] : [])];
+    return [{ titel: titelAlle, l: alle, mitBox: true }, ...orte().map(einzeln).filter(t => t.l.length), ...(alt.length ? [{ titel: 'Abgelaufen', l: alt, mitBox: true }] : [])];
   };
   const bytes = t => typeof t === 'string' ? new TextEncoder().encode(t) : t;
   const kette = a => { const n = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { n.set(x, i); i += x.length; } return n; };
@@ -15,7 +16,6 @@ const Ausgabe = (() => {
   const CP = { '€': 128, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151 };
   const win = s => [...s].map(z => { const c = CP[z] ?? z.codePointAt(0); return c < 256 ? c : 63; });
   const hex = s => '<' + win(s).map(c => c.toString(16).padStart(2, '0')).join('') + '>';
-  const rgb = h => [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(' ');
   function pdf(box) {
     const stift = document.createElement('canvas').getContext('2d');
     const breit = (t, g, fett) => { stift.font = `${fett ? 'bold ' : ''}100px Arial, Helvetica`; return stift.measureText(t).width * g / 100; };   // Arial ist so breit wie die Helvetica im PDF
@@ -26,7 +26,7 @@ const Ausgabe = (() => {
       nr = 0; const x = t.mitBox ? [50, 95, 330, 440] : [50, 50, 310, 430], b = t.mitBox ? 220 : 245;
       const kopf = () => {
         s = []; seiten.push(s); nr++; let links = 50;
-        if (t.box) { const [, g, v] = FARBEN[t.box.nr]; s.push(`${rgb(g)} rg 50 730 62 62 re f`); text(t.box.nr, 81 - breit(t.box.nr, 46, true) / 2, 745, 46, true, rgb(v)); links = 128; text(`Box ${t.box.nr}`, links, 772, 14); }
+        if (t.box && t.box !== KALT) { s.push('0 0 0 RG 2 w 51 731 60 60 re S'); text(t.box.nr, 81 - breit(t.box.nr, 46, true) / 2, 745, 46, true); links = 128; text(`Box ${t.box.nr}`, links, 772, 14); }
         text(t.titel + (nr > 1 ? ' (weiter)' : ''), links, 745, 24, true);
         y = 700; if (t.mitBox) text('Box', x[0], y, 11, true); text('Name', x[1], y, 11, true); text('Inhalt', x[2], y, 11, true); text('Haltbar bis', x[3], y, 11, true);
         s.push('0 0 0 RG 1.2 w 50 692 m 545 692 l S'); y = 672;
@@ -43,7 +43,7 @@ const Ausgabe = (() => {
     }
     seiten.forEach((z, i) => { s = z; text(`Hausapotheke, Stand ${heute()}`, 50, 34, 10); const t = `Seite ${i + 1} von ${seiten.length}`; text(t, 545 - breit(t, 10), 34, 10); });
     const n = seiten.length, o = ['<</Type/Catalog/Pages 2 0 R/Lang(de)>>', `<</Type/Pages/Count ${n}/Kids[${seiten.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}]>>`, ...['', '-Bold'].map(f => `<</Type/Font/Subtype/Type1/BaseFont/Helvetica${f}/Encoding/WinAnsiEncoding>>`),
-      ...seiten.flatMap((z, i) => { const c = z.join('\n'); return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + 2 * i} 0 R>>`, `<</Length ${c.length}>>stream\n${c}\nendstream`]; })];
+      ...seiten.flatMap((z, i) => { const c = z.join('\n'); return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + 2 * i} 0 R>>`, `<</Length ${c.length}>>stream\n${c}\nendstream\n`]; })];
     let d = '%PDF-1.4\n'; const ab = o.map((x, i) => { const a = d.length; d += `${i + 1} 0 obj${x}endobj\n`; return a; }), start = d.length;
     d += `xref\n0 ${o.length + 1}\n0000000000 65535 f \n${ab.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size ${o.length + 1}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`;
     return bytes(d);
@@ -66,7 +66,7 @@ const Ausgabe = (() => {
   const tag = d => Math.round((Date.UTC(Math.floor(d / 12), d % 12 + 1, 0) - Date.UTC(1899, 11, 30)) / 864e5);   // letzter Tag des Monats
   function excel(box) {
     const K = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-    const t = teile(box), namen = t.map(b => (b.box ? `Box ${b.box.nr} ${b.titel}` : b.titel).replace(/[[\]:*?/\\]/g, ' ').slice(0, 31).trim());
+    const t = teile(box), namen = t.map(b => (b.box && b.box !== KALT ? `Box ${b.box.nr} ${b.titel}` : b.titel).replace(/[[\]:*?/\\]/g, ' ').slice(0, 31).trim());
     const z = (s, r, w, st = 0) => `<c r="${s}${r}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(w)}</t></is></c>`;
     const blatt = (b, i) => { const n = b.l.length + 1;
       return `${X}<worksheet ${K}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${i ? '' : ' tabSelected="1"'}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${[7, 36, 18, 14, 14, 24].map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${['Box', 'Name', 'Inhalt', 'Haltbar bis', 'Zustand', 'Wirkstoff'].map((w, j) => z('ABCDEF'[j], 1, w, 1)).join('')}</row>${b.l.map(({ p, box: bn }, j) => { const r = j + 2; return `<row r="${r}">${z('A', r, bn)}${z('B', r, p.name)}${z('C', r, p.menge ?? '')}${p.datum == null ? '' : `<c r="D${r}" s="2"><v>${tag(p.datum)}</v></c>`}${z('E', r, frist(p).art === 'alt' ? 'abgelaufen' : frist(p).art === 'bald' ? 'läuft bald ab' : '')}${z('F', r, p.stoff ?? '')}</row>`; }).join('')}</sheetData><autoFilter ref="A1:F${n}"/><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`; };
@@ -81,10 +81,14 @@ const Ausgabe = (() => {
   }
   /** Teilen auf dem iPhone, sonst herunterladen */
   async function teilen(art, box) {
-    const name = `Hausapotheke${box ? ` Box ${box}` : ''}.${art === 'pdf' ? 'pdf' : 'xlsx'}`, typ = art === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const datei = new File([art === 'pdf' ? pdf(box) : excel(box)], name, { type: typ });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) { try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') throw e; } return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (art === 'sicherung') return gib(new File([Daten.sicherung()], `Hausapotheke Sicherung ${new Date().toLocaleDateString('sv')}.json`, { type: 'application/json' }));
+    const name = `Hausapotheke${box === KALT.nr ? ' Kühlschrank' : box ? ` Box ${box}` : ''}.${art === 'pdf' ? 'pdf' : 'xlsx'}`, typ = art === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    return gib(new File([art === 'pdf' ? pdf(box) : excel(box)], name, { type: typ }));
+  }
+  /** Gibt false zurück, wenn das Teilen abgebrochen wurde */
+  async function gib(datei) {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) { try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') throw e; return false; } return true; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
   }
   return { pdf, excel, teilen };
 })();
